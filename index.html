@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Lost Kingdom — Prototype</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div>
+        <p class="eyebrow">A tiny adventure begins</p>
+        <h1>The Lost Kingdom</h1>
+      </div>
+      <div class="stats">
+        <span>♥ <b id="health">3</b></span>
+        <span>✦ Berries: <b id="berries">0</b></span>
+      </div>
+    </header>
+    <section class="game-frame" aria-label="Game area">
+      <canvas id="game" width="640" height="480" aria-label="Top-down pixel adventure game"></canvas>
+      <div id="message" class="message">Explore the meadow. Find the glowing berries!</div>
+    </section>
+    <section class="help">
+      <div><b>Move</b><span>WASD or arrow keys</span></div>
+      <div><b>Interact</b><span>Space near the traveler</span></div>
+      <div><b>Collect</b><span>Walk over golden berries</span></div>
+    </section>
+    <p class="note">Prototype 0.1 · Original placeholder art · More adventures coming soon.</p>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
