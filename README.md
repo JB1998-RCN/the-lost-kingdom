@@ -1,32 +1,19 @@
-# The Lost Kingdom — Starter Prototype
+# The Lost Kingdom — Pixel Art Upgrade
 
-A beginner-friendly, original top-down 2D adventure RPG prototype made with HTML, CSS, and JavaScript Canvas.
-
-## Play locally
-1. Download and unzip this project.
-2. Open `index.html` in a modern web browser.
-3. Use **WASD** or the **arrow keys** to move.
-4. Walk over the golden berries to collect them.
-5. Stand near the traveler and press **Space** to talk.
+This is an updated version of the original browser game with a brighter, colorful retro pixel-art look.
 
 ## Files
-- `index.html` — page structure
-- `style.css` — visual styling
-- `game.js` — map, movement, collisions, collectibles, and dialogue
+- `index.html` — game page
+- `style.css` — page styling and game frame
+- `game.js` — game logic and original pixel-art scenery/characters
 
-## Publish with GitHub Pages
-1. Create a GitHub account and a new **public** repository named `the-lost-kingdom`.
-2. Upload `index.html`, `style.css`, `game.js`, and this `README.md` to the repository's root.
-3. In the repository, open **Settings → Pages**.
-4. Under **Build and deployment**, choose **Deploy from a branch**.
-5. Select branch **main** and folder **/(root)**, then save.
-6. Wait for GitHub Pages to publish the site. The Pages section will show its URL.
+## Update your GitHub Pages game
+1. Download and extract `the_lost_kingdom_pixel_art_upgrade.zip`.
+2. Open your GitHub repository: https://github.com/JB1998-RCN/the-lost-kingdom
+3. Choose **Add file → Upload files**.
+4. Drag `index.html`, `style.css`, and `game.js` from the extracted folder into the upload area. Make sure they are at the repository's top level, alongside the README.
+5. GitHub will tell you that files with the same names already exist. This is expected: the new versions replace the old versions.
+6. Scroll down and click **Commit changes**.
+7. Refresh your published game: https://jb1998-rcn.github.io/the-lost-kingdom/
 
-## Next development milestones
-1. Replace placeholder shapes with original pixel-art sprites.
-2. Add a title screen and pause menu.
-3. Add health, damage, and basic enemies.
-4. Add inventory, quests, and more map areas.
-5. Add save-game support.
-
-All names, characters, maps, and assets in this prototype are original placeholders. It is inspired by the broad style of classic top-down fantasy adventure games, not by any specific game's characters or assets.
+The game still uses the same controls: WASD or arrow keys to move, Space near the traveler to talk, and walk over golden berries to collect them.
