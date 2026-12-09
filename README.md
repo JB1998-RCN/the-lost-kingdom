@@ -32,3 +32,21 @@ Village update: Sunpetal now has three colorful houses and three villagers with 
 
 ## Publish this update
 Upload and replace `index.html`, `style.css`, `game.js`, and `README.md` in the root of your GitHub repository, then commit the changes. Refresh the published GitHub Pages site.
+
+
+## Toby's Missing Raft — first quest
+1. Find the **!** above Toby the Trader and press **Space** near him to accept his quest.
+2. Travel east to the cave entrance that appears.
+3. Press **Space** at the cave entrance to enter.
+4. Defeat the two hobgoblins with **J** or **Enter**. Get close enough for your sword to reach them, and keep moving to avoid their attacks.
+5. When both are defeated, return to Toby and press **Space** near him.
+6. Toby rewards you with the raft. You can then sail across water and explore for golden berries.
+
+## Quest markers
+- **!** means an NPC has a new quest available.
+- **?** means an NPC has a quest in progress.
+- No marker means there is no current quest to offer or turn in.
+
+
+## The Sword in the Stone
+Before entering the cave, look for the sword embedded in a large stone just outside the cave entrance. Walk up to it and press **Space** to pull it free. You must find the sword before entering the cave; then use **J** or **Enter** to attack the hobgoblins.

@@ -6,8 +6,11 @@
   const TILE = 32, COLS = 20, ROWS = 15;
   const keys = new Set();
   const player = { x: 9*TILE+16, y: 9*TILE+16, speed: 2.25, facing: "down", onRaft: false };
-  const raft = { x: 13*TILE+16, y: 10*TILE+16, parked: true };
+  const raft = { x: 13*TILE+16, y: 10*TILE+16, parked: true, unlocked: false };
   let berries = 0, health = 3, messageTimer = 0;
+  let questState="available", inCave=false, attackTimer=0;
+  const caveReturn={x:17*TILE+16,y:6*TILE+16};
+  const hobgoblins=[{x:7*TILE+16,y:6*TILE+16,hp:2,alive:true,cool:0},{x:13*TILE+16,y:8*TILE+16,hp:2,alive:true,cool:0}];
   const messageEl = document.getElementById("message");
 
   // 0 grass, 1 water, 2 path. Trees and rocks are separate solid objects.
@@ -25,7 +28,9 @@
     [3,3],[5,2],[7,3],[16,4],[18,6],[5,12],
     [16,13],[18,2],[2,6],[8,5],[12,4]
   ];
-  const rocks = [[6,6],[15,6]];
+  const rocks = [[6,6]];
+  const swordStone = {x:15*TILE+16,y:6*TILE+16};
+  let hasSword = false;
   const houses = [
     {x:6,y:8,wall:"#d98d55",roof:"#a94338",door:"#68412f",sign:"MILLIE'S HOME"},
     {x:12,y:8,wall:"#e2c17b",roof:"#477caa",door:"#68412f",sign:"THE BLUE ROOF"},
@@ -149,25 +154,36 @@
     if(keys.has("ArrowRight")||keys.has("d")) {dx++;player.facing="right";}
     if(keys.has("ArrowUp")||keys.has("w")) {dy--;player.facing="up";}
     if(keys.has("ArrowDown")||keys.has("s")) {dy++;player.facing="down";}
-    if(dx&&dy) {dx*=.707;dy*=.707;}
-    const moveSpeed=player.onRaft?1.65:player.speed;
-    const nx=player.x+dx*moveSpeed, ny=player.y+dy*moveSpeed;
-    if(!blocked(nx,player.y)) player.x=nx;
-    if(!blocked(player.x,ny)) player.y=ny;
-
-    for(const berry of berrySpots) {
-      if(!berry.taken && Math.hypot(player.x-(berry.x*TILE+16),player.y-(berry.y*TILE+16))<18) {
-        berry.taken=true; berries++;
-        document.getElementById("berries").textContent=berries;
-        say("You found a golden berry! ("+berries+"/4)");
+    if(dx&&dy){dx*=.707;dy*=.707;}
+    const speed=player.onRaft?1.65:player.speed,nx=player.x+dx*speed,ny=player.y+dy*speed;
+    if(inCave){
+      const wall=(x,y)=>x<TILE+8||y<TILE+8||x>(COLS-1)*TILE-8||y>(ROWS-1)*TILE-8;
+      if(!wall(nx,player.y))player.x=nx;if(!wall(player.x,ny))player.y=ny;
+      for(const h of hobgoblins){
+        if(!h.alive)continue;
+        const d=Math.hypot(player.x-h.x,player.y-h.y);
+        if(d>25){const ex=player.x-h.x,ey=player.y-h.y,l=Math.max(1,Math.hypot(ex,ey));h.x+=ex/l*.55;h.y+=ey/l*.55;}
+        else if(h.cool<=0){health=Math.max(0,health-1);h.cool=80;document.getElementById("health").textContent=health;say("A hobgoblin hits you! Keep moving and fight back.",130);
+          if(health===0){health=3;document.getElementById("health").textContent=health;player.x=3*TILE+16;player.y=7*TILE+16;say("You retreat to the cave entrance to recover. Try again!",200);}}
+        if(h.cool>0)h.cool--;
+      }
+      if(attackTimer>0)attackTimer--;
+      if(hobgoblins.every(h=>!h.alive)&&questState==="accepted"){questState="raft_found";say("You found Toby's missing raft! Return to Toby in Sunpetal Village.",260);}
+    } else {
+      if(!blocked(nx,player.y))player.x=nx;if(!blocked(player.x,ny))player.y=ny;
+      for(const berry of berrySpots)if(!berry.taken&&Math.hypot(player.x-(berry.x*TILE+16),player.y-(berry.y*TILE+16))<18){
+        berry.taken=true;berries++;document.getElementById("berries").textContent=berries;say("You found a golden berry! ("+berries+"/4)");
       }
     }
-    if(messageTimer>0) messageTimer--;
+    if(messageTimer>0)messageTimer--;
     else {
-      const nearby=[...villagers, {name:"Traveler",x:traveler.x,y:traveler.y}].some(n=>Math.hypot(player.x-n.x,player.y-n.y)<58);
-      if(player.onRaft) messageEl.textContent=nearby?"Press SPACE to talk":"Sailing! Find a grassy shoreline and press SPACE to land.";
-      else if(raft.parked && Math.hypot(player.x-raft.x,player.y-raft.y)<54) messageEl.textContent="Press SPACE to board the raft";
-      else messageEl.textContent=nearby?"Press SPACE to talk": "Welcome to Sunpetal Village! Explore and say hello.";
+      const nearby=[...villagers,{name:"Traveler",x:traveler.x,y:traveler.y}].some(n=>Math.hypot(player.x-n.x,player.y-n.y)<58);
+      if(inCave)messageEl.textContent="Hobgoblins ahead! Press J or Enter to swing your sword.";
+      else if(player.onRaft)messageEl.textContent="Sailing! Find a grassy shoreline and press SPACE to land.";
+      else if(raft.unlocked&&raft.parked&&Math.hypot(player.x-raft.x,player.y-raft.y)<54)messageEl.textContent="Press SPACE to board the raft";
+      else if(!hasSword&&Math.hypot(player.x-swordStone.x,player.y-swordStone.y)<58)messageEl.textContent="A sword is embedded in the stone. Press SPACE to pull it free.";
+      else if(questState==="accepted"&&Math.hypot(player.x-(17*TILE+16),player.y-(6*TILE+16))<65)messageEl.textContent=hasSword?"Press SPACE to enter the cave":"Find the sword in the stone before entering.";
+      else messageEl.textContent=nearby?"Press SPACE to talk":"Welcome to Sunpetal Village! Explore and say hello.";
     }
   }
   function drawRaft(x,y) {
@@ -184,7 +200,46 @@
     rect(x+17,y-19,7,3,"#6e9fb0");
     rect(x-4,y-5,8,3,"#d8b16d");
   }
+  function drawQuestMarker(x,y,mark="!") {
+    const bob=Math.sin(Date.now()/180)*2;rect(x-7,y-34+bob,14,16,"#fff1bd");rect(x-6,y-33+bob,12,14,"#f3b52f");
+    ctx.fillStyle="#63351e";ctx.font="bold 13px monospace";ctx.textAlign="center";ctx.fillText(mark,Math.round(x),Math.round(y-22+bob));
+  }
+  function drawHobgoblin(h) {
+    const x=Math.round(h.x),y=Math.round(h.y);rect(x-10,y+10,20,4,"#292b2d");rect(x-9,y-4,18,16,"#557d3c");
+    rect(x-7,y-12,14,10,"#7c9b4d");rect(x-8,y-15,5,5,"#d9d2a1");rect(x+3,y-15,5,5,"#d9d2a1");
+    rect(x-4,y-8,3,3,"#302b25");rect(x+3,y-8,3,3,"#302b25");rect(x-6,y-1,12,3,"#a84e3b");
+    rect(x-12,y+1,4,10,"#557d3c");rect(x+8,y+1,4,10,"#557d3c");
+    rect(x-8,y+11,6,5,"#49342b");rect(x+2,y+11,6,5,"#49342b");
+    for(let i=0;i<2;i++)rect(x-7+i*9,y-23,6,3,i<h.hp?"#e65d4f":"#514b52");
+  }
+  function drawCave() {
+    for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){rect(x*TILE,y*TILE,TILE,TILE,(x+y)%2?"#514b52":"#5b5358");rect(x*TILE+4,y*TILE+5,5,4,"#6b6265");}
+    for(let x=0;x<COLS;x++){rect(x*TILE,0,TILE,TILE,"#292b35");rect(x*TILE,(ROWS-1)*TILE,TILE,TILE,"#292b35");}
+    for(let y=0;y<ROWS;y++){rect(0,y*TILE,TILE,TILE,"#292b35");rect((COLS-1)*TILE,y*TILE,TILE,TILE,"#292b35");}
+    rect(2*TILE+9,5*TILE,12,12,"#d88c39");rect(2*TILE+12,5*TILE+3,6,7,"#ffd36c");
+    ctx.fillStyle="#f3dfb2";ctx.font="12px monospace";ctx.textAlign="center";ctx.fillText("EXIT",17*TILE+16,6*TILE-2);
+    hobgoblins.forEach(h=>{if(h.alive)drawHobgoblin(h);});drawPerson(player.x,player.y,"#277c57","#367d42",true);
+    if(attackTimer>0){ctx.strokeStyle="#fff0a6";ctx.lineWidth=4;ctx.beginPath();ctx.arc(player.x,player.y,27,-.8,.8);ctx.stroke();}
+  }
+  function drawSwordStone() {
+    const x=swordStone.x,y=swordStone.y;
+    // A broad stone plinth with a sword embedded upright in its crown.
+    rect(x-19,y+12,38,8,"#4c4d50");
+    rect(x-16,y+3,32,12,"#777b7c");
+    rect(x-13,y-7,26,14,"#929697");
+    rect(x-9,y-14,18,10,"#a9ada9");
+    rect(x-5,y-17,10,5,"#c0c2b9");
+    // Blade, crossguard, grip and pommel.
+    rect(x-2,y-38,4,23,"#d9e5e5");
+    rect(x-1,y-35,2,17,"#ffffff");
+    rect(x-7,y-17,14,3,"#d7a94e");
+    rect(x-2,y-14,4,9,"#70452f");
+    rect(x-3,y-7,6,3,"#e6c46a");
+    // A small glint makes the sword easy to spot.
+    rect(x+8,y-32,3,3,"#fff3a6");
+  }
   function draw() {
+    if(inCave){drawCave();return;}
     for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++) drawTile(x,y,map[y][x]);
     // Decorative flowers and grass tufts add texture without obscuring paths.
     for(let i=0;i<54;i++) {
@@ -196,8 +251,10 @@
     }
     trees.forEach(([x,y])=>drawTree(x,y));
     rocks.forEach(([x,y])=>drawRock(x,y));
+    drawSwordStone();
     houses.forEach(drawHouse);
-    if(raft.parked) drawRaft(raft.x,raft.y);
+    if(questState!=="available"){const cx=17*TILE+16,cy=6*TILE+16;rect(cx-15,cy-7,30,22,"#55413a");rect(cx-11,cy-5,22,18,"#171a22");rect(cx-14,cy-9,28,4,"#8a7054");ctx.fillStyle="#f2dfb4";ctx.font="10px monospace";ctx.textAlign="center";ctx.fillText("CAVE",cx,cy-14);}
+    if(raft.unlocked&&raft.parked)drawRaft(raft.x,raft.y);else if(player.onRaft)drawRaft(player.x,player.y);
     else if(player.onRaft) drawRaft(player.x,player.y);
     berrySpots.forEach(b=>{
       if(!b.taken) {
@@ -212,6 +269,9 @@
       .sort((a,b)=>a.y-b.y);
     const actors=[...people.map(n=>({y:n.y,draw:()=>drawPerson(n.x,n.y,n.shirt,n.hat,false)})),{y:player.y,draw:()=>drawPerson(player.x,player.y,"#277c57","#367d42",true)}].sort((a,b)=>a.y-b.y);
     actors.forEach(a=>a.draw());
+    const toby=villagers.find(n=>n.name==="Toby the Trader");
+    if(questState==="available"||questState==="raft_found")drawQuestMarker(toby.x,toby.y,"!");
+    else if(questState==="accepted")drawQuestMarker(toby.x,toby.y,"?");
   }
   function drawHouse(h) {
     const x=h.x*TILE, y=h.y*TILE;
@@ -232,36 +292,44 @@
   function loop() { update(); draw(); requestAnimationFrame(loop); }
   window.addEventListener("keydown",e=>{
     const k=e.key.length===1?e.key.toLowerCase():e.key;
-    if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key)) e.preventDefault();
+    if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
     keys.add(k);
-    if(e.code==="Space") {
-      if(player.onRaft) {
-        const tx=Math.floor(player.x/TILE), ty=Math.floor(player.y/TILE);
-        const neighbors=[[tx+1,ty],[tx-1,ty],[tx,ty+1],[tx,ty-1]];
-        const safeShore=neighbors.some(([x,y])=>map[y]?.[x]!==1);
-        if(safeShore) {
-          player.onRaft=false;
-          say("You step ashore. Your raft is ready whenever you need it again!",240);
-        } else {
-          say("Keep sailing until you reach a grassy shoreline.",180);
-        }
+    if((k==="j"||e.code==="Enter")&&inCave&&attackTimer<=0&&hasSword){
+      attackTimer=18;const target=hobgoblins.filter(h=>h.alive&&Math.hypot(player.x-h.x,player.y-h.y)<48)
+        .sort((a,b)=>Math.hypot(player.x-a.x,player.y-a.y)-Math.hypot(player.x-b.x,player.y-b.y))[0];
+      if(target){target.hp--;say(target.hp<=0?"Hobgoblin defeated!":"You hit the hobgoblin!",100);if(target.hp<=0)target.alive=false;}
+      else say("Your sword swings through the air. Get closer!",90);
+    }
+    if(e.code==="Space"){
+      if(inCave){
+        if(player.x>17*TILE&&player.y>5*TILE&&player.y<8*TILE){inCave=false;player.x=17*TILE+16;player.y=6*TILE+16;say("You emerge from the cave and return to Sunpetal Village.",200);}
+        else say("The cave exit is near the entrance.");return;
+      }
+      if(player.onRaft){
+        const tx=Math.floor(player.x/TILE),ty=Math.floor(player.y/TILE);
+        const shore=[[tx+1,ty],[tx-1,ty],[tx,ty+1],[tx,ty-1]].some(([x,y])=>map[y]?.[x]!==1);
+        if(shore){player.onRaft=false;raft.x=player.x;raft.y=player.y;raft.parked=true;say("You step ashore. Your raft is ready whenever you need it!",220);}
+        else say("Keep sailing until you reach a grassy shoreline.",160);return;
+      }
+      if(!hasSword&&Math.hypot(player.x-swordStone.x,player.y-swordStone.y)<58) {
+        hasSword=true;
+        say("With a mighty tug, you free the ancient sword from the stone! You are ready to face the hobgoblins.",280);
         return;
       }
-      if(raft.parked && Math.hypot(player.x-raft.x,player.y-raft.y)<54) {
-        player.onRaft=true;
-        raft.parked=false;
-        player.x=raft.x; player.y=raft.y;
-        say("You climb aboard the wooden raft! Use the arrows or WASD to sail.",240);
-        return;
+      const toby=villagers.find(n=>n.name==="Toby the Trader");
+      if(Math.hypot(player.x-toby.x,player.y-toby.y)<62){
+        if(questState==="available"){questState="accepted";say("Toby: My little raft was dragged into the cave east of here by hobgoblins! Please find it. Be careful in there!",300);}
+        else if(questState==="accepted")say("Toby: The cave is east of the village. Defeat the hobgoblins and bring my raft back!",260);
+        else if(questState==="raft_found"){questState="complete";raft.unlocked=true;raft.parked=true;raft.x=13*TILE+16;raft.y=10*TILE+16;say("Toby: You got it back! Keep the raft as a thank-you. The waterways are yours to explore!",300);}
+        else say("Toby: Enjoy that raft! I hear there are golden berries across the water.",220);return;
       }
-      const nearby=[...villagers, traveler]
-        .map(n=>{n.distance=Math.hypot(player.x-n.x,player.y-n.y);return n;})
-        .filter(n=>n.distance<62).sort((a,b)=>a.distance-b.distance)[0];
-      if(nearby) {
-        nearby.talkIndex=(nearby.talkIndex||0)+1;
-        const line=nearby.lines[(nearby.talkIndex-1)%nearby.lines.length];
-        say(nearby.name+": "+line,260);
-      } else say("Walk up to the raft to board, or find a villager to talk to.");
+      if(questState==="accepted"&&Math.hypot(player.x-(17*TILE+16),player.y-(6*TILE+16))<65){
+        if(!hasSword){say("The cave is dangerous. Pull the sword from the stone nearby before going in!",240);return;}
+        inCave=true;player.x=3*TILE+16;player.y=7*TILE+16;say("The cave is cold and quiet... then you hear hobgoblins nearby!",220);return;}
+      if(raft.unlocked&&raft.parked&&Math.hypot(player.x-raft.x,player.y-raft.y)<54){player.onRaft=true;raft.parked=false;player.x=raft.x;player.y=raft.y;say("You climb aboard the wooden raft! Use the arrows or WASD to sail.",220);return;}
+      const nearby=[...villagers,traveler].map(n=>({...n,distance:Math.hypot(player.x-n.x,player.y-n.y)})).filter(n=>n.distance<62).sort((a,b)=>a.distance-b.distance)[0];
+      if(nearby){const original=[...villagers,traveler].find(n=>n.name===nearby.name);original.talkIndex=(original.talkIndex||0)+1;say(nearby.name+": "+original.lines[(original.talkIndex-1)%original.lines.length],240);}
+      else say("Find Toby, explore the cave, or talk to a villager.");
     }
   });
   window.addEventListener("keyup",e=>{
