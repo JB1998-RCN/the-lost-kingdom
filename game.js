@@ -5,7 +5,8 @@
 
   const TILE = 32, COLS = 20, ROWS = 15;
   const keys = new Set();
-  const player = { x: 9*TILE+16, y: 9*TILE+16, speed: 2.25, facing: "down" };
+  const player = { x: 9*TILE+16, y: 9*TILE+16, speed: 2.25, facing: "down", onRaft: false };
+  const raft = { x: 13*TILE+16, y: 10*TILE+16, parked: true };
   let berries = 0, health = 3, messageTimer = 0;
   const messageEl = document.getElementById("message");
 
@@ -131,7 +132,7 @@
     const r=7;
     if(nx-r<TILE || ny-r<TILE || nx+r>(COLS-1)*TILE || ny+r>(ROWS-1)*TILE) return true;
     const points=[[nx-r,ny-r],[nx+r,ny-r],[nx-r,ny+r],[nx+r,ny+r]];
-    for(const [px,py] of points) if(map[Math.floor(py/TILE)]?.[Math.floor(px/TILE)]===1) return true;
+    for(const [px,py] of points) if(!player.onRaft && map[Math.floor(py/TILE)]?.[Math.floor(px/TILE)]===1) return true;
     for(const [tx,ty] of [...trees,...rocks]) {
       const cx=tx*TILE+16, cy=ty*TILE+16;
       if(Math.abs(nx-cx)<19 && Math.abs(ny-cy)<19) return true;
@@ -149,7 +150,8 @@
     if(keys.has("ArrowUp")||keys.has("w")) {dy--;player.facing="up";}
     if(keys.has("ArrowDown")||keys.has("s")) {dy++;player.facing="down";}
     if(dx&&dy) {dx*=.707;dy*=.707;}
-    const nx=player.x+dx*player.speed, ny=player.y+dy*player.speed;
+    const moveSpeed=player.onRaft?1.65:player.speed;
+    const nx=player.x+dx*moveSpeed, ny=player.y+dy*moveSpeed;
     if(!blocked(nx,player.y)) player.x=nx;
     if(!blocked(player.x,ny)) player.y=ny;
 
@@ -163,8 +165,24 @@
     if(messageTimer>0) messageTimer--;
     else {
       const nearby=[...villagers, {name:"Traveler",x:traveler.x,y:traveler.y}].some(n=>Math.hypot(player.x-n.x,player.y-n.y)<58);
-      messageEl.textContent=nearby?"Press SPACE to talk": "Welcome to Sunpetal Village! Explore and say hello.";
+      if(player.onRaft) messageEl.textContent=nearby?"Press SPACE to talk":"Sailing! Find a grassy shoreline and press SPACE to land.";
+      else if(raft.parked && Math.hypot(player.x-raft.x,player.y-raft.y)<54) messageEl.textContent="Press SPACE to board the raft";
+      else messageEl.textContent=nearby?"Press SPACE to talk": "Welcome to Sunpetal Village! Explore and say hello.";
     }
+  }
+  function drawRaft(x,y) {
+    // A small original wooden raft with rope lashings and a blue paddle.
+    x=Math.round(x); y=Math.round(y);
+    rect(x-17,y-8,34,20,"#68452d");
+    rect(x-15,y-10,30,18,"#9b6538");
+    rect(x-13,y-8,26,4,"#c58a4b");
+    rect(x-13,y-1,26,3,"#7b4b2d");
+    rect(x-10,y+5,20,3,"#c58a4b");
+    rect(x-18,y-9,3,19,"#e0b76d");
+    rect(x+15,y-9,3,19,"#e0b76d");
+    rect(x+19,y-17,3,24,"#b9d9e4");
+    rect(x+17,y-19,7,3,"#6e9fb0");
+    rect(x-4,y-5,8,3,"#d8b16d");
   }
   function draw() {
     for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++) drawTile(x,y,map[y][x]);
@@ -179,6 +197,8 @@
     trees.forEach(([x,y])=>drawTree(x,y));
     rocks.forEach(([x,y])=>drawRock(x,y));
     houses.forEach(drawHouse);
+    if(raft.parked) drawRaft(raft.x,raft.y);
+    else if(player.onRaft) drawRaft(player.x,player.y);
     berrySpots.forEach(b=>{
       if(!b.taken) {
         const x=b.x*TILE+16,y=b.y*TILE+16;
@@ -215,6 +235,25 @@
     if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key)) e.preventDefault();
     keys.add(k);
     if(e.code==="Space") {
+      if(player.onRaft) {
+        const tx=Math.floor(player.x/TILE), ty=Math.floor(player.y/TILE);
+        const neighbors=[[tx+1,ty],[tx-1,ty],[tx,ty+1],[tx,ty-1]];
+        const safeShore=neighbors.some(([x,y])=>map[y]?.[x]!==1);
+        if(safeShore) {
+          player.onRaft=false;
+          say("You step ashore. Your raft is ready whenever you need it again!",240);
+        } else {
+          say("Keep sailing until you reach a grassy shoreline.",180);
+        }
+        return;
+      }
+      if(raft.parked && Math.hypot(player.x-raft.x,player.y-raft.y)<54) {
+        player.onRaft=true;
+        raft.parked=false;
+        player.x=raft.x; player.y=raft.y;
+        say("You climb aboard the wooden raft! Use the arrows or WASD to sail.",240);
+        return;
+      }
       const nearby=[...villagers, traveler]
         .map(n=>{n.distance=Math.hypot(player.x-n.x,player.y-n.y);return n;})
         .filter(n=>n.distance<62).sort((a,b)=>a.distance-b.distance)[0];
@@ -222,7 +261,7 @@
         nearby.talkIndex=(nearby.talkIndex||0)+1;
         const line=nearby.lines[(nearby.talkIndex-1)%nearby.lines.length];
         say(nearby.name+": "+line,260);
-      } else say("There is no one close enough to talk to.");
+      } else say("Walk up to the raft to board, or find a villager to talk to.");
     }
   });
   window.addEventListener("keyup",e=>{

@@ -20,3 +20,15 @@ The game still uses the same controls: WASD or arrow keys to move, Space near th
 
 
 Village update: Sunpetal now has three colorful houses and three villagers with rotating dialogue. Walk close to Mara, Toby, Pip, or the traveler and press Space to talk.
+
+
+## Wooden raft update
+- Find the wooden raft on the grassy bank beside the eastern water in Sunpetal Village.
+- Walk close to it and press **Space** to board.
+- Sail over water using **WASD** or the **arrow keys**. The raft moves a little slower than walking.
+- Reach a grassy shoreline and press **Space** to step ashore.
+- The golden berry on the eastern water is now reachable by raft.
+- The raft stays where you last left it, so you can return to it later.
+
+## Publish this update
+Upload and replace `index.html`, `style.css`, `game.js`, and `README.md` in the root of your GitHub repository, then commit the changes. Refresh the published GitHub Pages site.
