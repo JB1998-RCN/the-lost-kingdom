@@ -25,11 +25,11 @@
 
   // A little village sits beside the old meadow path.
   const trees = [
-    [3,3],[5,2],[7,3],[16,4],[18,6],[5,12],
-    [16,13],[18,2],[2,6],[8,5],[12,4]
+    [3,3],[5,2],[7,3],[16,4],[5,12],
+    [16,13],[2,6],[8,5],[12,4]
   ];
   const rocks = [[6,6]];
-  const swordStone = {x:15*TILE+16,y:6*TILE+16};
+  const swordStone = {x:14*TILE+16,y:6*TILE+16};
   let hasSword = false;
   const houses = [
     {x:6,y:8,wall:"#d98d55",roof:"#a94338",door:"#68412f",sign:"MILLIE'S HOME"},
@@ -142,6 +142,8 @@
       const cx=tx*TILE+16, cy=ty*TILE+16;
       if(Math.abs(nx-cx)<19 && Math.abs(ny-cy)<19) return true;
     }
+    // The eastern cliff face forms the map boundary beside the cave mouth.
+    if(nx > 18*TILE-7) return true;
     for(const h of houses) {
       const left=h.x*TILE+3, top=h.y*TILE+9, right=left+58, bottom=top+53;
       if(nx+7>left && nx-7<right && ny+7>top && ny-7<bottom) return true;
@@ -221,6 +223,43 @@
     hobgoblins.forEach(h=>{if(h.alive)drawHobgoblin(h);});drawPerson(player.x,player.y,"#277c57","#367d42",true);
     if(attackTimer>0){ctx.strokeStyle="#fff0a6";ctx.lineWidth=4;ctx.beginPath();ctx.arc(player.x,player.y,27,-.8,.8);ctx.stroke();}
   }
+  function drawEasternCaveCliff() {
+    const wallX=18*TILE;
+    // Tall, layered cliff face at the far eastern border.
+    for(let ty=2;ty<=11;ty++) {
+      const y=ty*TILE;
+      rect(wallX,y,TILE,TILE,"#514d50");
+      rect(wallX+4,y+3,24,27,"#77736c");
+      rect(wallX+7,y+6,17,18,"#898579");
+      rect(wallX+2,y+23,12,5,"#625e5a");
+      if(ty%2===0) rect(wallX+19,y+4,9,5,"#a19a87");
+      else rect(wallX+16,y+21,12,5,"#4a484b");
+    }
+    // Broken rock shoulders frame a broad, shadow-filled opening.
+    const cx=17*TILE+16, cy=6*TILE+16;
+    rect(cx-27,cy-66,54,132,"#3f3c42");
+    rect(cx-23,cy-60,46,120,"#746c67");
+    rect(cx-19,cy-55,38,110,"#302d36");
+    rect(cx-15,cy-48,30,96,"#171923");
+    rect(cx-11,cy-39,22,78,"#090d18");
+    // Inner depth gradients and distant glimmering rock shelves.
+    rect(cx-7,cy-31,14,62,"#111b2b");
+    rect(cx-4,cy-22,8,44,"#17263a");
+    rect(cx-2,cy-13,4,26,"#203247");
+    rect(cx-24,cy-57,8,13,"#a39a85");
+    rect(cx+16,cy-49,7,12,"#b0a58d");
+    rect(cx-25,cy+39,9,10,"#5a5654");
+    rect(cx+16,cy+35,9,13,"#625d59");
+    // Jagged stone lip and scattered boulders at the base.
+    rect(cx-30,cy-68,14,7,"#938b7b");
+    rect(cx+16,cy-64,15,8,"#8a8275");
+    rect(cx-29,cy+62,18,8,"#6e6a63");
+    rect(cx+12,cy+59,20,10,"#777166");
+    rect(cx-23,cy+67,10,4,"#a49a86");
+    // A few tiny highlights suggest the passage continues much farther inward.
+    rect(cx-5,cy-18,2,2,"#7f9aa0");
+    rect(cx+5,cy+11,2,2,"#617e8b");
+  }
   function drawSwordStone() {
     const x=swordStone.x,y=swordStone.y;
     // A broad stone plinth with a sword embedded upright in its crown.
@@ -253,7 +292,14 @@
     rocks.forEach(([x,y])=>drawRock(x,y));
     drawSwordStone();
     houses.forEach(drawHouse);
-    if(questState!=="available"){const cx=17*TILE+16,cy=6*TILE+16;rect(cx-15,cy-7,30,22,"#55413a");rect(cx-11,cy-5,22,18,"#171a22");rect(cx-14,cy-9,28,4,"#8a7054");ctx.fillStyle="#f2dfb4";ctx.font="10px monospace";ctx.textAlign="center";ctx.fillText("CAVE",cx,cy-14);}
+    // Massive eastern cliff and deep cave mouth. The rock wall runs to the map edge,
+    // making the entrance feel like a passage into a much larger underground world.
+    drawEasternCaveCliff();
+    if(questState!=="available"){
+      const cx=17*TILE+16,cy=6*TILE+16;
+      ctx.fillStyle="#f2dfb4";ctx.font="bold 10px monospace";ctx.textAlign="center";
+      ctx.fillText("CAVE",cx,cy-43);
+    }
     if(raft.unlocked&&raft.parked)drawRaft(raft.x,raft.y);else if(player.onRaft)drawRaft(player.x,player.y);
     else if(player.onRaft) drawRaft(player.x,player.y);
     berrySpots.forEach(b=>{

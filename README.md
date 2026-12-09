@@ -50,3 +50,7 @@ Upload and replace `index.html`, `style.css`, `game.js`, and `README.md` in the 
 
 ## The Sword in the Stone
 Before entering the cave, look for the sword embedded in a large stone just outside the cave entrance. Walk up to it and press **Space** to pull it free. You must find the sword before entering the cave; then use **J** or **Enter** to attack the hobgoblins.
+
+
+## Massive Eastern Cave
+The cave now occupies the far eastern border of the overworld. A tall rocky cliff frames a much wider, darker entrance, with layered shadows and distant stone highlights to suggest a deep passage beyond the visible map. The sword in the stone remains just outside the entrance, between the village and the cave.
