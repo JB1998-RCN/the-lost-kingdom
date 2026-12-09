@@ -54,3 +54,12 @@ Before entering the cave, look for the sword embedded in a large stone just outs
 
 ## Massive Eastern Cave
 The cave now occupies the far eastern border of the overworld. A tall rocky cliff frames a much wider, darker entrance, with layered shadows and distant stone highlights to suggest a deep passage beyond the visible map. The sword in the stone remains just outside the entrance, between the village and the cave.
+
+
+## Three-Level Cave and Ancient Crystals
+The eastern cave now has three levels and eight hobgoblins:
+- Level 1 — The Upper Tunnels: 3 regular hobgoblins.
+- Level 2 — The Crystal Grotto: 3 regular hobgoblins and 5 collectible Ancient Crystals. Walk over a crystal to collect it.
+- Level 3 — The Deep Hall: 2 elite hobgoblins. Each elite takes 4 sword hits instead of 2 and attacks more quickly.
+
+Defeat all enemies on a level before using the DOWN stairs. Press SPACE at the UP stairs to climb back. On the deepest level, defeat both elite guards, stand beside Toby's raft, and press SPACE to recover it. Return to the surface and speak to Toby to complete the quest and receive the raft. The Ancient Crystal counter appears beside health and berries. These crystals are saved as a collection for future artifact unlocks; the artifact shrine is planned for a later update.

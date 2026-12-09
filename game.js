@@ -8,9 +8,24 @@
   const player = { x: 9*TILE+16, y: 9*TILE+16, speed: 2.25, facing: "down", onRaft: false };
   const raft = { x: 13*TILE+16, y: 10*TILE+16, parked: true, unlocked: false };
   let berries = 0, health = 3, messageTimer = 0;
-  let questState="available", inCave=false, attackTimer=0;
+  let questState="available", inCave=false, attackTimer=0, caveLevel=1, raftRecovered=false;
   const caveReturn={x:17*TILE+16,y:6*TILE+16};
-  const hobgoblins=[{x:7*TILE+16,y:6*TILE+16,hp:2,alive:true,cool:0},{x:13*TILE+16,y:8*TILE+16,hp:2,alive:true,cool:0}];
+  // Eight guards across three levels. The two deepest guards are elite hobgoblins.
+  const hobgoblins=[
+    {level:1,x:7*TILE+16,y:5*TILE+16,hp:2,maxHp:2,alive:true,cool:0,elite:false},
+    {level:1,x:11*TILE+16,y:7*TILE+16,hp:2,maxHp:2,alive:true,cool:0,elite:false},
+    {level:1,x:14*TILE+16,y:10*TILE+16,hp:2,maxHp:2,alive:true,cool:0,elite:false},
+    {level:2,x:6*TILE+16,y:4*TILE+16,hp:2,maxHp:2,alive:true,cool:0,elite:false},
+    {level:2,x:12*TILE+16,y:6*TILE+16,hp:2,maxHp:2,alive:true,cool:0,elite:false},
+    {level:2,x:14*TILE+16,y:10*TILE+16,hp:2,maxHp:2,alive:true,cool:0,elite:false},
+    {level:3,x:9*TILE+16,y:5*TILE+16,hp:4,maxHp:4,alive:true,cool:0,elite:true},
+    {level:3,x:13*TILE+16,y:9*TILE+16,hp:4,maxHp:4,alive:true,cool:0,elite:true}
+  ];
+  let ancientCrystals=0;
+  const crystalSpots=[
+    {x:4,y:4,taken:false},{x:8,y:9,taken:false},{x:12,y:3,taken:false},
+    {x:15,y:11,taken:false},{x:5,y:11,taken:false}
+  ];
   const messageEl = document.getElementById("message");
 
   // 0 grass, 1 water, 2 path. Trees and rocks are separate solid objects.
@@ -162,15 +177,15 @@
       const wall=(x,y)=>x<TILE+8||y<TILE+8||x>(COLS-1)*TILE-8||y>(ROWS-1)*TILE-8;
       if(!wall(nx,player.y))player.x=nx;if(!wall(player.x,ny))player.y=ny;
       for(const h of hobgoblins){
-        if(!h.alive)continue;
+        if(h.level!==caveLevel||!h.alive)continue;
         const d=Math.hypot(player.x-h.x,player.y-h.y);
-        if(d>25){const ex=player.x-h.x,ey=player.y-h.y,l=Math.max(1,Math.hypot(ex,ey));h.x+=ex/l*.55;h.y+=ey/l*.55;}
-        else if(h.cool<=0){health=Math.max(0,health-1);h.cool=80;document.getElementById("health").textContent=health;say("A hobgoblin hits you! Keep moving and fight back.",130);
-          if(health===0){health=3;document.getElementById("health").textContent=health;player.x=3*TILE+16;player.y=7*TILE+16;say("You retreat to the cave entrance to recover. Try again!",200);}}
+        if(d>27){const ex=player.x-h.x,ey=player.y-h.y,l=Math.max(1,Math.hypot(ex,ey));h.x+=ex/l*(h.elite?.68:.52);h.y+=ey/l*(h.elite?.68:.52);}
+        else if(h.cool<=0){health=Math.max(0,health-1);h.cool=h.elite?62:86;document.getElementById("health").textContent=health;say(h.elite?"An elite hobgoblin strikes hard! Keep moving!":"A hobgoblin hits you! Keep moving and fight back.",130);
+          if(health===0){health=3;document.getElementById("health").textContent=health;player.x=3*TILE+16;player.y=7*TILE+16;say("You retreat to this level's entrance to recover. The cave guards are still here!",210);}}
         if(h.cool>0)h.cool--;
       }
       if(attackTimer>0)attackTimer--;
-      if(hobgoblins.every(h=>!h.alive)&&questState==="accepted"){questState="raft_found";say("You found Toby's missing raft! Return to Toby in Sunpetal Village.",260);}
+      for(const c of crystalSpots)if(!c.taken&&Math.hypot(player.x-(c.x*TILE+16),player.y-(c.y*TILE+16))<19){c.taken=true;ancientCrystals++;document.getElementById("crystals").textContent=ancientCrystals;say("Ancient Crystal collected! ("+ancientCrystals+") Save these for artifacts to come.",180);}
     } else {
       if(!blocked(nx,player.y))player.x=nx;if(!blocked(player.x,ny))player.y=ny;
       for(const berry of berrySpots)if(!berry.taken&&Math.hypot(player.x-(berry.x*TILE+16),player.y-(berry.y*TILE+16))<18){
@@ -180,7 +195,13 @@
     if(messageTimer>0)messageTimer--;
     else {
       const nearby=[...villagers,{name:"Traveler",x:traveler.x,y:traveler.y}].some(n=>Math.hypot(player.x-n.x,player.y-n.y)<58);
-      if(inCave)messageEl.textContent="Hobgoblins ahead! Press J or Enter to swing your sword.";
+      if(inCave){
+        const remaining=hobgoblins.filter(h=>h.level===caveLevel&&h.alive).length;
+        if(remaining)messageEl.textContent="Level "+caveLevel+" — "+remaining+" hobgoblin(s) remain. Press J or Enter to fight.";
+        else if(caveLevel<3)messageEl.textContent="Level clear! Find the glowing DOWN stairs and press SPACE.";
+        else if(!raftRecovered)messageEl.textContent="The guards are defeated! Find Toby's raft and press SPACE beside it.";
+        else messageEl.textContent="Raft recovered! Return to the UP stairs.";
+      }
       else if(player.onRaft)messageEl.textContent="Sailing! Find a grassy shoreline and press SPACE to land.";
       else if(raft.unlocked&&raft.parked&&Math.hypot(player.x-raft.x,player.y-raft.y)<54)messageEl.textContent="Press SPACE to board the raft";
       else if(!hasSword&&Math.hypot(player.x-swordStone.x,player.y-swordStone.y)<58)messageEl.textContent="A sword is embedded in the stone. Press SPACE to pull it free.";
@@ -207,23 +228,28 @@
     ctx.fillStyle="#63351e";ctx.font="bold 13px monospace";ctx.textAlign="center";ctx.fillText(mark,Math.round(x),Math.round(y-22+bob));
   }
   function drawHobgoblin(h) {
-    const x=Math.round(h.x),y=Math.round(h.y);rect(x-10,y+10,20,4,"#292b2d");rect(x-9,y-4,18,16,"#557d3c");
-    rect(x-7,y-12,14,10,"#7c9b4d");rect(x-8,y-15,5,5,"#d9d2a1");rect(x+3,y-15,5,5,"#d9d2a1");
-    rect(x-4,y-8,3,3,"#302b25");rect(x+3,y-8,3,3,"#302b25");rect(x-6,y-1,12,3,"#a84e3b");
-    rect(x-12,y+1,4,10,"#557d3c");rect(x+8,y+1,4,10,"#557d3c");
-    rect(x-8,y+11,6,5,"#49342b");rect(x+2,y+11,6,5,"#49342b");
-    for(let i=0;i<2;i++)rect(x-7+i*9,y-23,6,3,i<h.hp?"#e65d4f":"#514b52");
+    const x=Math.round(h.x),y=Math.round(h.y);
+    if(h.elite){rect(x-15,y+11,30,5,"#29232b");rect(x-14,y-8,28,22,"#574d61");rect(x-12,y-16,24,13,"#a17b4b");rect(x-15,y-19,9,7,"#d4b46b");rect(x+6,y-19,9,7,"#d4b46b");rect(x-10,y-7,20,16,"#6e8b46");rect(x-5,y-12,3,3,"#ffcf63");rect(x+3,y-12,3,3,"#ffcf63");rect(x-7,y-2,14,4,"#6b292d");rect(x-17,y+1,6,12,"#6d593f");rect(x+11,y+1,6,12,"#6d593f");rect(x-11,y+13,8,5,"#392c2a");rect(x+3,y+13,8,5,"#392c2a");
+      for(let i=0;i<h.maxHp;i++)rect(x-12+i*7,y-27,5,3,i<h.hp?"#ffb34e":"#514b52");
+    }else{rect(x-10,y+10,20,4,"#292b2d");rect(x-9,y-4,18,16,"#557d3c");rect(x-7,y-12,14,10,"#7c9b4d");rect(x-8,y-15,5,5,"#d9d2a1");rect(x+3,y-15,5,5,"#d9d2a1");rect(x-4,y-8,3,3,"#302b25");rect(x+3,y-8,3,3,"#302b25");rect(x-6,y-1,12,3,"#a84e3b");rect(x-12,y+1,4,10,"#557d3c");rect(x+8,y+1,4,10,"#557d3c");rect(x-8,y+11,6,5,"#49342b");rect(x+2,y+11,6,5,"#49342b");for(let i=0;i<h.maxHp;i++)rect(x-7+i*9,y-23,6,3,i<h.hp?"#e65d4f":"#514b52");}
   }
   function drawCave() {
-    for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){rect(x*TILE,y*TILE,TILE,TILE,(x+y)%2?"#514b52":"#5b5358");rect(x*TILE+4,y*TILE+5,5,4,"#6b6265");}
-    for(let x=0;x<COLS;x++){rect(x*TILE,0,TILE,TILE,"#292b35");rect(x*TILE,(ROWS-1)*TILE,TILE,TILE,"#292b35");}
-    for(let y=0;y<ROWS;y++){rect(0,y*TILE,TILE,TILE,"#292b35");rect((COLS-1)*TILE,y*TILE,TILE,TILE,"#292b35");}
-    rect(2*TILE+9,5*TILE,12,12,"#d88c39");rect(2*TILE+12,5*TILE+3,6,7,"#ffd36c");
-    ctx.fillStyle="#f3dfb2";ctx.font="12px monospace";ctx.textAlign="center";ctx.fillText("EXIT",17*TILE+16,6*TILE-2);
-    hobgoblins.forEach(h=>{if(h.alive)drawHobgoblin(h);});drawPerson(player.x,player.y,"#277c57","#367d42",true);
+    const palettes=[["#514b52","#5b5358","#292b35","#8b755d"],["#394b50","#40585a","#202e37","#78a39b"],["#34364c","#45415e","#1d2037","#9a86b7"]];
+    const pal=palettes[caveLevel-1];
+    for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){rect(x*TILE,y*TILE,TILE,TILE,(x+y)%2?pal[0]:pal[1]);rect(x*TILE+4,y*TILE+5,5,4,pal[3]);if((x*3+y*5+caveLevel)%7===0)rect(x*TILE+21,y*TILE+20,4,3,"#252a32");}
+    for(let x=0;x<COLS;x++){rect(x*TILE,0,TILE,TILE,pal[2]);rect(x*TILE,(ROWS-1)*TILE,TILE,TILE,pal[2]);}
+    for(let y=0;y<ROWS;y++){rect(0,y*TILE,TILE,TILE,pal[2]);rect((COLS-1)*TILE,y*TILE,TILE,TILE,pal[2]);}
+    const stair=(tx,ty,down)=>{const x=tx*TILE,y=ty*TILE;rect(x+3,y+5,26,23,"#252630");for(let i=0;i<4;i++)rect(x+5+i*5,y+7+i*4,20-i*3,3,down?"#c39a63":"#9db4a4");rect(x+5,y+25,22,3,"#d7bd8a");};
+    stair(2,7,false);if(caveLevel<3)stair(16,7,true);
+    ctx.fillStyle="#f3dfb2";ctx.font="bold 12px monospace";ctx.textAlign="center";ctx.fillText("CAVE LEVEL "+caveLevel,10*TILE,24);ctx.font="10px monospace";ctx.fillText(caveLevel===1?"THE UPPER TUNNELS":caveLevel===2?"THE CRYSTAL GROTTO":"THE DEEP HALL",10*TILE,39);
+    ctx.fillStyle="#d9e6c7";ctx.fillText("UP",2*TILE+16,7*TILE-4);if(caveLevel<3)ctx.fillText("DOWN",16*TILE+16,7*TILE-4);
+    if(caveLevel===2){for(const c of crystalSpots)if(!c.taken){const x=c.x*TILE+16,y=c.y*TILE+16;rect(x-7,y+5,14,4,"#252a32");rect(x-5,y-7,10,13,"#4bd6e8");rect(x-3,y-12,6,7,"#a4f5f4");rect(x-2,y-5,3,8,"#247eae");rect(x+4,y-4,2,4,"#e0ffff");}}
+    hobgoblins.forEach(h=>{if(h.level===caveLevel&&h.alive)drawHobgoblin(h);});
+    if(caveLevel===3){drawRaft(15*TILE+16,7*TILE+16);if(raftRecovered){rect(14*TILE+3,6*TILE+2,62,12,"#253c36");ctx.fillStyle="#e7e7b8";ctx.font="9px monospace";ctx.fillText("RAFT FOUND!",15*TILE+16,6*TILE+11);}}
+    drawPerson(player.x,player.y,"#277c57","#367d42",true);
     if(attackTimer>0){ctx.strokeStyle="#fff0a6";ctx.lineWidth=4;ctx.beginPath();ctx.arc(player.x,player.y,27,-.8,.8);ctx.stroke();}
   }
-  function drawEasternCaveCliff() {
+    function drawEasternCaveCliff() {
     const wallX=18*TILE;
     // Tall, layered cliff face at the far eastern border.
     for(let ty=2;ty<=11;ty++) {
@@ -301,7 +327,6 @@
       ctx.fillText("CAVE",cx,cy-43);
     }
     if(raft.unlocked&&raft.parked)drawRaft(raft.x,raft.y);else if(player.onRaft)drawRaft(player.x,player.y);
-    else if(player.onRaft) drawRaft(player.x,player.y);
     berrySpots.forEach(b=>{
       if(!b.taken) {
         const x=b.x*TILE+16,y=b.y*TILE+16;
@@ -341,15 +366,20 @@
     if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
     keys.add(k);
     if((k==="j"||e.code==="Enter")&&inCave&&attackTimer<=0&&hasSword){
-      attackTimer=18;const target=hobgoblins.filter(h=>h.alive&&Math.hypot(player.x-h.x,player.y-h.y)<48)
+      attackTimer=18;const target=hobgoblins.filter(h=>h.level===caveLevel&&h.alive&&Math.hypot(player.x-h.x,player.y-h.y)<52)
         .sort((a,b)=>Math.hypot(player.x-a.x,player.y-a.y)-Math.hypot(player.x-b.x,player.y-b.y))[0];
-      if(target){target.hp--;say(target.hp<=0?"Hobgoblin defeated!":"You hit the hobgoblin!",100);if(target.hp<=0)target.alive=false;}
+      if(target){target.hp--;if(target.hp<=0){target.alive=false;say((target.elite?"Elite hobgoblin defeated! ":"Hobgoblin defeated! ")+hobgoblins.filter(h=>h.alive).length+" cave guards remain.",140);}else say(target.elite?"You strike the elite hobgoblin's armor!":"You hit the hobgoblin!",100);}
       else say("Your sword swings through the air. Get closer!",90);
     }
     if(e.code==="Space"){
       if(inCave){
-        if(player.x>17*TILE&&player.y>5*TILE&&player.y<8*TILE){inCave=false;player.x=17*TILE+16;player.y=6*TILE+16;say("You emerge from the cave and return to Sunpetal Village.",200);}
-        else say("The cave exit is near the entrance.");return;
+        const nearUp=player.x<4*TILE&&player.y>6*TILE&&player.y<9*TILE;
+        const nearDown=player.x>15*TILE&&player.y>6*TILE&&player.y<9*TILE;
+        const remaining=hobgoblins.filter(h=>h.level===caveLevel&&h.alive).length;
+        if(caveLevel===3&&!raftRecovered&&remaining===0&&Math.hypot(player.x-(15*TILE+16),player.y-(7*TILE+16))<62){raftRecovered=true;questState="raft_found";say("You recovered Toby's raft from the deepest chamber! Climb back up and return it to Toby.",280);return;}
+        if(nearUp){if(caveLevel===1){inCave=false;player.x=17*TILE+16;player.y=6*TILE+16;say(raftRecovered?"You emerge with Toby's raft recovered! Return to Toby.":"You climb out of the cave and return to Sunpetal Village.",220);}else{caveLevel--;player.x=3*TILE+16;player.y=7*TILE+16;say("You climb up to cave level "+caveLevel+".",180);}return;}
+        if(nearDown){if(remaining>0){say("Defeat every hobgoblin on this level before going deeper!",190);return;}if(caveLevel<3){caveLevel++;player.x=3*TILE+16;player.y=7*TILE+16;say("You descend into cave level "+caveLevel+"...",200);}else say("The deepest chamber is here. Search for Toby's raft!",180);return;}
+        say("Find the UP or DOWN stairs. Clear the hobgoblins before descending.",180);return;
       }
       if(player.onRaft){
         const tx=Math.floor(player.x/TILE),ty=Math.floor(player.y/TILE);
@@ -371,7 +401,7 @@
       }
       if(questState==="accepted"&&Math.hypot(player.x-(17*TILE+16),player.y-(6*TILE+16))<65){
         if(!hasSword){say("The cave is dangerous. Pull the sword from the stone nearby before going in!",240);return;}
-        inCave=true;player.x=3*TILE+16;player.y=7*TILE+16;say("The cave is cold and quiet... then you hear hobgoblins nearby!",220);return;}
+        inCave=true;caveLevel=1;player.x=3*TILE+16;player.y=7*TILE+16;say("The cave is cold and quiet... then you hear hobgoblins nearby!",220);return;}
       if(raft.unlocked&&raft.parked&&Math.hypot(player.x-raft.x,player.y-raft.y)<54){player.onRaft=true;raft.parked=false;player.x=raft.x;player.y=raft.y;say("You climb aboard the wooden raft! Use the arrows or WASD to sail.",220);return;}
       const nearby=[...villagers,traveler].map(n=>({...n,distance:Math.hypot(player.x-n.x,player.y-n.y)})).filter(n=>n.distance<62).sort((a,b)=>a.distance-b.distance)[0];
       if(nearby){const original=[...villagers,traveler].find(n=>n.name===nearby.name);original.talkIndex=(original.talkIndex||0)+1;say(nearby.name+": "+original.lines[(original.talkIndex-1)%original.lines.length],240);}
