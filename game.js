@@ -19,13 +19,24 @@
     })
   );
 
+  // A little village sits beside the old meadow path.
   const trees = [
-    [3,3],[5,2],[7,3],[14,3],[16,4],[18,6],[3,10],[5,12],[7,11],
-    [13,12],[16,13],[18,2],[2,6],[8,5],[12,4]
+    [3,3],[5,2],[7,3],[16,4],[18,6],[5,12],
+    [16,13],[18,2],[2,6],[8,5],[12,4]
   ];
-  const rocks = [[8,9],[12,9],[6,6],[15,6]];
+  const rocks = [[6,6],[15,6]];
+  const houses = [
+    {x:6,y:8,wall:"#d98d55",roof:"#a94338",door:"#68412f",sign:"MILLIE'S HOME"},
+    {x:12,y:8,wall:"#e2c17b",roof:"#477caa",door:"#68412f",sign:"THE BLUE ROOF"},
+    {x:9,y:11,wall:"#c9a0d4",roof:"#76518e",door:"#68412f",sign:"VILLAGE HALL"}
+  ];
+  const villagers = [
+    {name:"Mara the Gardener",x:5*TILE+16,y:10*TILE+16,shirt:"#d65c65",hat:"#e7b45c",lines:["Welcome to Sunpetal! Mind the flower beds.","The golden berries grow where the grass is brightest.","I keep seeds for anyone who helps the village."]},
+    {name:"Toby the Trader",x:14*TILE+16,y:8*TILE+16,shirt:"#477eae",hat:"#d9bd79",lines:["Fresh maps, warm bread, and rumors! All out of maps today.","They say a little bridge once crossed the eastern stream.","If you find a shiny berry, don't eat it all at once!"]},
+    {name:"Pip the Potter",x:10*TILE+16,y:10*TILE+16,shirt:"#8c65a9",hat:"#d6d0bf",lines:["I'm making a pot strong enough to hold moonlight.","The old kingdom's crest is hidden somewhere in the ruins.","A friendly hello can make any day brighter."]}
+  ];
   const berrySpots = [{x:4,y:8,taken:false},{x:12,y:5,taken:false},{x:17,y:10,taken:false},{x:7,y:13,taken:false}];
-  const traveler = {x: 10*TILE+16, y: 6*TILE+16};
+  const traveler = {name:"Traveler",x: 10*TILE+16, y: 6*TILE+16, lines:["The old ruins lie beyond the eastern river. Gather berries and explore!"], talkIndex:0};
 
   function say(text, duration=180) {
     messageEl.textContent = text;
@@ -125,6 +136,10 @@
       const cx=tx*TILE+16, cy=ty*TILE+16;
       if(Math.abs(nx-cx)<19 && Math.abs(ny-cy)<19) return true;
     }
+    for(const h of houses) {
+      const left=h.x*TILE+3, top=h.y*TILE+9, right=left+58, bottom=top+53;
+      if(nx+7>left && nx-7<right && ny+7>top && ny-7<bottom) return true;
+    }
     return false;
   }
   function update() {
@@ -146,7 +161,10 @@
       }
     }
     if(messageTimer>0) messageTimer--;
-    else messageEl.textContent="Explore the meadow. Find the glowing berries!";
+    else {
+      const nearby=[...villagers, {name:"Traveler",x:traveler.x,y:traveler.y}].some(n=>Math.hypot(player.x-n.x,player.y-n.y)<58);
+      messageEl.textContent=nearby?"Press SPACE to talk": "Welcome to Sunpetal Village! Explore and say hello.";
+    }
   }
   function draw() {
     for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++) drawTile(x,y,map[y][x]);
@@ -160,6 +178,7 @@
     }
     trees.forEach(([x,y])=>drawTree(x,y));
     rocks.forEach(([x,y])=>drawRock(x,y));
+    houses.forEach(drawHouse);
     berrySpots.forEach(b=>{
       if(!b.taken) {
         const x=b.x*TILE+16,y=b.y*TILE+16;
@@ -168,9 +187,27 @@
         rect(x-1,y-2,2,3,"#fff0a0");
       }
     });
-    // Draw people in depth order so they feel planted in the world.
-    if(traveler.y<player.y) {drawPerson(traveler.x,traveler.y,"#b77b43","#ddd0b3",false);drawPerson(player.x,player.y,"#277c57","#367d42",true);}
-    else {drawPerson(player.x,player.y,"#277c57","#367d42",true);drawPerson(traveler.x,traveler.y,"#b77b43","#ddd0b3",false);}
+    // Draw villagers and the traveler in depth order around the player.
+    const people=[...villagers.map(n=>({...n,traveler:false})),{x:traveler.x,y:traveler.y,name:"Traveler",shirt:"#b77b43",hat:"#ddd0b3",traveler:true}]
+      .sort((a,b)=>a.y-b.y);
+    const actors=[...people.map(n=>({y:n.y,draw:()=>drawPerson(n.x,n.y,n.shirt,n.hat,false)})),{y:player.y,draw:()=>drawPerson(player.x,player.y,"#277c57","#367d42",true)}].sort((a,b)=>a.y-b.y);
+    actors.forEach(a=>a.draw());
+  }
+  function drawHouse(h) {
+    const x=h.x*TILE, y=h.y*TILE;
+    // Shadow, timber walls, bright roof, chimney, windows and a welcoming door.
+    rect(x+3,y+53,62,8,"#397843");
+    rect(x+8,y+20,52,39,"#70452f"); rect(x+11,y+22,46,34,h.wall);
+    rect(x+7,y+11,56,17,"#4d302b");
+    rect(x+5,y+7,60,18,h.roof); rect(x+10,y+3,50,8,h.roof);
+    rect(x+15,y+9,12,5,"#f4c46b"); rect(x+43,y+9,12,5,"#f4c46b");
+    rect(x+29,y+1,8,12,"#7b5141"); rect(x+30,y-2,6,4,"#c8d2c2");
+    rect(x+15,y+31,11,11,"#8bd0dc"); rect(x+16,y+32,9,9,"#b9edf0");
+    rect(x+43,y+31,11,11,"#8bd0dc"); rect(x+44,y+32,9,9,"#b9edf0");
+    rect(x+29,y+37,14,21,h.door); rect(x+32,y+40,8,16,"#9a6842");
+    rect(x+39,y+47,2,2,"#f6d56c");
+    rect(x+25,y+57,22,3,"#d4b17a");
+    rect(x+31,y+59,10,2,"#8c6844");
   }
   function loop() { update(); draw(); requestAnimationFrame(loop); }
   window.addEventListener("keydown",e=>{
@@ -178,8 +215,13 @@
     if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key)) e.preventDefault();
     keys.add(k);
     if(e.code==="Space") {
-      if(Math.hypot(player.x-traveler.x,player.y-traveler.y)<55) {
-        say("Traveler: The old ruins lie beyond the eastern river. Gather berries and explore!");
+      const nearby=[...villagers, traveler]
+        .map(n=>{n.distance=Math.hypot(player.x-n.x,player.y-n.y);return n;})
+        .filter(n=>n.distance<62).sort((a,b)=>a.distance-b.distance)[0];
+      if(nearby) {
+        nearby.talkIndex=(nearby.talkIndex||0)+1;
+        const line=nearby.lines[(nearby.talkIndex-1)%nearby.lines.length];
+        say(nearby.name+": "+line,260);
       } else say("There is no one close enough to talk to.");
     }
   });

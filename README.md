@@ -17,3 +17,6 @@ This is an updated version of the original browser game with a brighter, colorfu
 7. Refresh your published game: https://jb1998-rcn.github.io/the-lost-kingdom/
 
 The game still uses the same controls: WASD or arrow keys to move, Space near the traveler to talk, and walk over golden berries to collect them.
+
+
+Village update: Sunpetal now has three colorful houses and three villagers with rotating dialogue. Walk close to Mara, Toby, Pip, or the traveler and press Space to talk.
