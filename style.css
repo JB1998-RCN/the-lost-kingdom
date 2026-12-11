@@ -9,7 +9,7 @@ body {
 header { display:flex; justify-content:space-between; align-items:end; gap:16px; margin-bottom:14px; }
 .eyebrow { margin:0 0 4px; color:#c2e79a; text-transform:uppercase; letter-spacing:.16em; font-size:.72rem; font-weight:700; }
 h1 { margin:0; color:#ffe7a0; text-shadow: 3px 3px #503b2a; font-family: Georgia, serif; font-size:clamp(1.7rem,4vw,2.6rem); font-weight:800; }
-.stats { display:flex; gap:14px; padding:10px 13px; background:linear-gradient(#244b3b,#18352e); border:2px solid #d2a65c; border-radius:8px; white-space:nowrap; box-shadow:0 4px 0 #5d432d; }
+.stats { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px 14px; padding:10px 13px; background:linear-gradient(#244b3b,#18352e); border:2px solid #d2a65c; border-radius:8px; white-space:nowrap; box-shadow:0 4px 0 #5d432d; }
 .stats span:first-child { color:#ff8e8c; }
 .stats span:last-child { color:#ffdc68; }
 .game-frame { position:relative; border:5px solid #d2a65c; border-radius:5px; overflow:hidden; box-shadow:0 0 0 3px #5d432d, 0 18px 55px #0009; background:#58a34f; }

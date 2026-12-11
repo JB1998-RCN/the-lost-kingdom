@@ -63,3 +63,16 @@ The eastern cave now has three levels and eight hobgoblins:
 - Level 3 — The Deep Hall: 2 elite hobgoblins. Each elite takes 4 sword hits instead of 2 and attacks more quickly.
 
 Defeat all enemies on a level before using the DOWN stairs. Press SPACE at the UP stairs to climb back. On the deepest level, defeat both elite guards, stand beside Toby's raft, and press SPACE to recover it. Return to the surface and speak to Toby to complete the quest and receive the raft. The Ancient Crystal counter appears beside health and berries. These crystals are saved as a collection for future artifact unlocks; the artifact shrine is planned for a later update.
+
+
+## Hobgoblin Chieftain — Deep Hall boss update
+- After defeating both elite hobgoblins on Level 3 — The Deep Hall, inspect the newly revealed hidden doorway on the eastern wall and press **Space** to enter.
+- The chamber seals behind you. The southern exit remains closed until the Chieftain is defeated.
+- **Phase 1:** The Chieftain uses heavy axe swings and short charges. Dodge his attacks; a missed swing or charge leaves him vulnerable for a short time.
+- **Phase 2:** At half health, he summons **four regular hobgoblins** and backs away to the far end of the chamber while they engage you.
+- Defeating the Chieftain defeats any remaining summoned hobgoblins and awards **25 Ancient Crystals** and **50 Golden Berries**.
+- The Chieftain's **Heavy Axe** appears in the chamber after the fight. Stand beside it and press **Space** to collect it. The Heavy Axe deals double damage and has greater reach than the Ancient Sword.
+- After collecting the axe, use **Space** at the southern doorway to return to the Deep Hall.
+
+## Publish the Chieftain update
+Upload and replace `index.html`, `style.css`, `game.js`, and `README.md` in the root of your GitHub repository, then commit the changes. Refresh the published GitHub Pages site.

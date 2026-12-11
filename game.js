@@ -8,7 +8,12 @@
   const player = { x: 9*TILE+16, y: 9*TILE+16, speed: 2.25, facing: "down", onRaft: false };
   const raft = { x: 13*TILE+16, y: 10*TILE+16, parked: true, unlocked: false };
   let berries = 0, health = 3, messageTimer = 0;
-  let questState="available", inCave=false, attackTimer=0, caveLevel=1, raftRecovered=false;
+  let questState="available", inCave=false, inBossArena=false, attackTimer=0, caveLevel=1, raftRecovered=false;
+  let bossEncounterStarted=false, bossDefeated=false, bossPhase=1, bossHp=16, bossAttackTimer=0, bossWindup=0, bossVulnerable=0, bossCharge=0;
+  let heavyAxeAvailable=false, hasHeavyAxe=false, bossRewardClaimed=false;
+  const chieftain={x:10*TILE+16,y:4*TILE+16};
+  const bossSummons=[];
+  const bossReturn={x:17*TILE+16,y:7*TILE+16};
   const caveReturn={x:17*TILE+16,y:6*TILE+16};
   // Eight guards across three levels. The two deepest guards are elite hobgoblins.
   const hobgoblins=[
@@ -27,6 +32,13 @@
     {x:15,y:11,taken:false},{x:5,y:11,taken:false}
   ];
   const messageEl = document.getElementById("message");
+  function refreshStats(){
+    document.getElementById("health").textContent=health;
+    document.getElementById("berries").textContent=berries;
+    document.getElementById("crystals").textContent=ancientCrystals;
+    const weapon=document.getElementById("weapon");if(weapon)weapon.textContent=hasHeavyAxe?"Heavy Axe":hasSword?"Ancient Sword":"None";
+  }
+  function aliveDeepHallGuards(){return hobgoblins.filter(h=>h.level===3&&h.alive).length;}
 
   // 0 grass, 1 water, 2 path. Trees and rocks are separate solid objects.
   const map = Array.from({length: ROWS}, (_, y) =>
@@ -173,7 +185,19 @@
     if(keys.has("ArrowDown")||keys.has("s")) {dy++;player.facing="down";}
     if(dx&&dy){dx*=.707;dy*=.707;}
     const speed=player.onRaft?1.65:player.speed,nx=player.x+dx*speed,ny=player.y+dy*speed;
-    if(inCave){
+    if(inBossArena){
+      const wall=(x,y)=>x<TILE+8||y<TILE+8||x>(COLS-1)*TILE-8||y>(ROWS-1)*TILE-8;
+      if(!wall(nx,player.y))player.x=nx;if(!wall(player.x,ny))player.y=ny;
+      updateBossFight();
+      for(const h of bossSummons){
+        if(!h.alive)continue;
+        const d=Math.hypot(player.x-h.x,player.y-h.y);
+        if(d>25){const ex=player.x-h.x,ey=player.y-h.y,l=Math.max(1,Math.hypot(ex,ey));h.x+=ex/l*.62;h.y+=ey/l*.62;}
+        else if(h.cool<=0){health=Math.max(0,health-1);h.cool=88;refreshStats();say("A summoned hobgoblin strikes! Keep moving!",115);if(health===0)recoverPlayer("The chieftain's guards drive you back. You recover at the arena entrance.");}
+        if(h.cool>0)h.cool--;
+      }
+      if(attackTimer>0)attackTimer--;
+    } else if(inCave){
       const wall=(x,y)=>x<TILE+8||y<TILE+8||x>(COLS-1)*TILE-8||y>(ROWS-1)*TILE-8;
       if(!wall(nx,player.y))player.x=nx;if(!wall(player.x,ny))player.y=ny;
       for(const h of hobgoblins){
@@ -195,18 +219,65 @@
     if(messageTimer>0)messageTimer--;
     else {
       const nearby=[...villagers,{name:"Traveler",x:traveler.x,y:traveler.y}].some(n=>Math.hypot(player.x-n.x,player.y-n.y)<58);
-      if(inCave){
+      if(inBossArena){
+        if(!bossDefeated)messageEl.textContent=bossPhase===1?"Hobgoblin Chieftain — exploit the opening after his missed attacks!":"The Chieftain has retreated! Defeat the four summoned hobgoblins!";
+        else if(heavyAxeAvailable)messageEl.textContent="The Chieftain has fallen! Press SPACE beside the Heavy Axe to claim it.";
+        else messageEl.textContent="The arena exit is open. Press SPACE at the southern doorway to return.";
+      }
+      else if(inCave){
         const remaining=hobgoblins.filter(h=>h.level===caveLevel&&h.alive).length;
         if(remaining)messageEl.textContent="Level "+caveLevel+" — "+remaining+" hobgoblin(s) remain. Press J or Enter to fight.";
         else if(caveLevel<3)messageEl.textContent="Level clear! Find the glowing DOWN stairs and press SPACE.";
         else if(!raftRecovered)messageEl.textContent="The guards are defeated! Find Toby's raft and press SPACE beside it.";
-        else messageEl.textContent="Raft recovered! Return to the UP stairs.";
+        else messageEl.textContent=bossDefeated?"The hidden chamber is open. Find the passage on the eastern wall.":"Raft recovered! Find the hidden chamber in the eastern wall.";
       }
       else if(player.onRaft)messageEl.textContent="Sailing! Find a grassy shoreline and press SPACE to land.";
       else if(raft.unlocked&&raft.parked&&Math.hypot(player.x-raft.x,player.y-raft.y)<54)messageEl.textContent="Press SPACE to board the raft";
       else if(!hasSword&&Math.hypot(player.x-swordStone.x,player.y-swordStone.y)<58)messageEl.textContent="A sword is embedded in the stone. Press SPACE to pull it free.";
       else if(questState==="accepted"&&Math.hypot(player.x-(17*TILE+16),player.y-(6*TILE+16))<65)messageEl.textContent=hasSword?"Press SPACE to enter the cave":"Find the sword in the stone before entering.";
       else messageEl.textContent=nearby?"Press SPACE to talk":"Welcome to Sunpetal Village! Explore and say hello.";
+    }
+  }
+  function recoverPlayer(message){health=3;refreshStats();player.x=10*TILE+16;player.y=12*TILE+16;say(message,220);}
+  function updateBossFight(){
+    if(bossDefeated)return;
+    const dx=player.x-chieftain.x,dy=player.y-chieftain.y,d=Math.max(1,Math.hypot(dx,dy));
+    if(bossVulnerable>0)bossVulnerable--;
+    if(bossAttackTimer>0)bossAttackTimer--;
+    if(bossWindup>0){
+      bossWindup--;
+      if(bossWindup===0){
+        if(Math.hypot(player.x-chieftain.x,player.y-chieftain.y)<62){health=Math.max(0,health-1);refreshStats();say("The Chieftain's heavy axe crashes down!",125);if(health===0)recoverPlayer("The Chieftain knocks you back. You recover at the arena entrance.");}
+        else {bossVulnerable=95;say("The Chieftain's axe slams into the floor! He's exposed — strike now!",150);}
+        bossAttackTimer=90;
+      }
+      return;
+    }
+    if(bossPhase===1){
+      if(bossCharge>0){chieftain.x+=dx/d*2.8;chieftain.y+=dy/d*2.8;bossCharge--;if(bossCharge===0){bossVulnerable=95;say("The Chieftain's charge misses! He's vulnerable!",150);}return;}
+      if(bossAttackTimer<=0){if(d<112){bossWindup=28;say("The Chieftain raises his giant axe! Dodge the coming swing!",110);}else{bossCharge=24;say("The Chieftain lowers his shoulder and charges!",100);}}
+      else if(d>48){chieftain.x+=dx/d*.38;chieftain.y+=dy/d*.38;}
+    }else{
+      // At half health the Chieftain withdraws to the rear of the chamber while his four guards engage.
+      const retreatX=10*TILE+16,retreatY=3*TILE+16,rd=Math.hypot(retreatX-chieftain.x,retreatY-chieftain.y);
+      if(rd>3){chieftain.x+=(retreatX-chieftain.x)/rd*.9;chieftain.y+=(retreatY-chieftain.y)/rd*.9;}
+    }
+  }
+  function damageChieftain(){
+    if(bossDefeated)return;
+    if(bossPhase===1&&bossVulnerable<=0){say("The Chieftain's armor turns your strike aside. Wait for him to miss!",125);return;}
+    const damage=hasHeavyAxe?4:1;
+    bossHp=Math.max(0,bossHp-damage);
+    say(hasHeavyAxe?"The Heavy Axe bites deep into the Chieftain's armor!":"You land a strike on the Chieftain!",110);
+    if(bossPhase===1&&bossHp<=8){
+      bossPhase=2;bossWindup=0;bossCharge=0;bossVulnerable=0;bossAttackTimer=0;
+      for(let i=0;i<4;i++)bossSummons.push({x:(6+i*2.5)*TILE+16,y:(7+(i%2)*2)*TILE+16,hp:2,alive:true,cool:0});
+      say("The Chieftain roars and summons four hobgoblins! He retreats to the far end of the chamber!",260);
+    }
+    if(bossHp===0){
+      bossDefeated=true;bossSummons.forEach(h=>h.alive=false);heavyAxeAvailable=true;
+      if(!bossRewardClaimed){ancientCrystals+=25;berries+=50;bossRewardClaimed=true;refreshStats();}
+      say("The Hobgoblin Chieftain is defeated! You earn 25 Ancient Crystals and 50 Golden Berries. A mighty axe remains!",300);
     }
   }
   function drawRaft(x,y) {
@@ -233,6 +304,35 @@
       for(let i=0;i<h.maxHp;i++)rect(x-12+i*7,y-27,5,3,i<h.hp?"#ffb34e":"#514b52");
     }else{rect(x-10,y+10,20,4,"#292b2d");rect(x-9,y-4,18,16,"#557d3c");rect(x-7,y-12,14,10,"#7c9b4d");rect(x-8,y-15,5,5,"#d9d2a1");rect(x+3,y-15,5,5,"#d9d2a1");rect(x-4,y-8,3,3,"#302b25");rect(x+3,y-8,3,3,"#302b25");rect(x-6,y-1,12,3,"#a84e3b");rect(x-12,y+1,4,10,"#557d3c");rect(x+8,y+1,4,10,"#557d3c");rect(x-8,y+11,6,5,"#49342b");rect(x+2,y+11,6,5,"#49342b");for(let i=0;i<h.maxHp;i++)rect(x-7+i*9,y-23,6,3,i<h.hp?"#e65d4f":"#514b52");}
   }
+  function drawChieftain(){
+    const x=Math.round(chieftain.x),y=Math.round(chieftain.y);
+    rect(x-21,y+15,42,6,"#211f29");rect(x-18,y-12,36,29,"#514454");
+    rect(x-15,y-25,30,18,"#9b7047");rect(x-20,y-29,12,9,"#d8b96e");rect(x+8,y-29,12,9,"#d8b96e");
+    rect(x-13,y-10,26,18,"#718a45");rect(x-8,y-18,5,4,"#ffcf62");rect(x+3,y-18,5,4,"#ffcf62");
+    rect(x-10,y-1,20,5,"#592c31");rect(x+17,y-22,7,37,"#77502e");rect(x+14,y-29,13,13,"#a7aeb0");rect(x+17,y-34,7,8,"#e0e6dc");
+    for(let i=0;i<16;i++)rect(x-23+i*3,y-42,2,4,i<bossHp?"#e75b4e":"#493b43");
+  }
+  function drawBossArena(){
+    for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){rect(x*TILE,y*TILE,TILE,TILE,(x+y)%2?"#343044":"#40394e");rect(x*TILE+5,y*TILE+6,5,4,"#75648a");if((x*5+y*3)%8===0)rect(x*TILE+22,y*TILE+22,5,3,"#252638");}
+    for(let x=0;x<COLS;x++){rect(x*TILE,0,TILE,TILE,"#1e1c2b");rect(x*TILE,(ROWS-1)*TILE,TILE,TILE,"#1e1c2b");}
+    for(let y=0;y<ROWS;y++){rect(0,y*TILE,TILE,TILE,"#1e1c2b");rect((COLS-1)*TILE,y*TILE,TILE,TILE,"#1e1c2b");}
+    // Ancient crystal clusters frame the hidden boss chamber.
+    for(const [x,y] of [[3,3],[16,3],[3,11],[16,11]]){rect(x*TILE+8,y*TILE+13,16,5,"#202432");rect(x*TILE+10,y*TILE+2,12,14,"#3ab8d0");rect(x*TILE+13,y*TILE-3,6,9,"#b5ffff");rect(x*TILE+15,y*TILE+4,3,9,"#247d9f");}
+    rect(8*TILE,2*TILE,4*TILE,2,"#a68a58");rect(8*TILE,2*TILE+5,4*TILE,3,"#5b4a45");
+    // The sealed entrance is visibly barred until the Chieftain falls.
+    rect(9*TILE+2,14*TILE-8,2*TILE-4,8,bossDefeated?"#5b4a45":"#171923");
+    if(!bossDefeated){for(let i=0;i<5;i++)rect(9*TILE+7+i*11,14*TILE-21,4,14,"#a98a55");}
+    else {rect(9*TILE+10,14*TILE-18,44,10,"#c8a56b");rect(9*TILE+17,14*TILE-24,30,6,"#f0d59a");}
+    ctx.fillStyle="#f3dfb2";ctx.font="bold 12px monospace";ctx.textAlign="center";ctx.fillText("HOBGOBLIN CHIEFTAIN",10*TILE,24);
+    if(!bossDefeated){drawChieftain();bossSummons.forEach(h=>{if(h.alive)drawHobgoblin({...h,elite:false,maxHp:2,hp:2});});}
+    else if(heavyAxeAvailable){const x=10*TILE+16,y=7*TILE+16;rect(x-3,y-18,6,33,"#8b633c");rect(x-15,y-23,30,9,"#aeb7b6");rect(x-17,y-26,7,15,"#d3d8d0");rect(x+10,y-26,7,15,"#d3d8d0");rect(x-4,y-19,8,4,"#e8d58c");}
+    if(bossPhase===1&&!bossDefeated){ctx.fillStyle="#f3dfb2";ctx.font="10px monospace";ctx.fillText("PHASE 1",10*TILE,55);}
+    if(bossPhase===2&&!bossDefeated){ctx.fillStyle="#ffbd80";ctx.font="10px monospace";ctx.fillText("PHASE 2 — THE GUARDS",10*TILE,55);}
+    if(attackTimer>0){ctx.strokeStyle="#fff0a6";ctx.lineWidth=4;ctx.beginPath();ctx.arc(player.x,player.y,hasHeavyAxe?35:27,-.8,.8);ctx.stroke();}
+    drawPerson(player.x,player.y,"#277c57","#367d42",true);
+    if(!bossDefeated){rect(170,448,300,9,"#201d2b");rect(172,450,296*(bossHp/16),5,"#c94f4b");}
+    else if(heavyAxeAvailable){ctx.fillStyle="#fff0a6";ctx.font="10px monospace";ctx.fillText("HEAVY AXE",10*TILE,8*TILE+4);}
+  }
   function drawCave() {
     const palettes=[["#514b52","#5b5358","#292b35","#8b755d"],["#394b50","#40585a","#202e37","#78a39b"],["#34364c","#45415e","#1d2037","#9a86b7"]];
     const pal=palettes[caveLevel-1];
@@ -245,7 +345,7 @@
     ctx.fillStyle="#d9e6c7";ctx.fillText("UP",2*TILE+16,7*TILE-4);if(caveLevel<3)ctx.fillText("DOWN",16*TILE+16,7*TILE-4);
     if(caveLevel===2){for(const c of crystalSpots)if(!c.taken){const x=c.x*TILE+16,y=c.y*TILE+16;rect(x-7,y+5,14,4,"#252a32");rect(x-5,y-7,10,13,"#4bd6e8");rect(x-3,y-12,6,7,"#a4f5f4");rect(x-2,y-5,3,8,"#247eae");rect(x+4,y-4,2,4,"#e0ffff");}}
     hobgoblins.forEach(h=>{if(h.level===caveLevel&&h.alive)drawHobgoblin(h);});
-    if(caveLevel===3){drawRaft(15*TILE+16,7*TILE+16);if(raftRecovered){rect(14*TILE+3,6*TILE+2,62,12,"#253c36");ctx.fillStyle="#e7e7b8";ctx.font="9px monospace";ctx.fillText("RAFT FOUND!",15*TILE+16,6*TILE+11);}}
+    if(caveLevel===3){drawRaft(15*TILE+16,7*TILE+16);if(raftRecovered){rect(14*TILE+3,6*TILE+2,62,12,"#253c36");ctx.fillStyle="#e7e7b8";ctx.font="9px monospace";ctx.fillText("RAFT FOUND!",15*TILE+16,6*TILE+11);}if(aliveDeepHallGuards()===0){rect(17*TILE+3,6*TILE+3,26,26,"#171923");rect(17*TILE+8,6*TILE+7,16,20,"#3a2b49");ctx.fillStyle="#d9c0ff";ctx.font="9px monospace";ctx.fillText("SECRET",17*TILE+16,6*TILE-2);}}
     drawPerson(player.x,player.y,"#277c57","#367d42",true);
     if(attackTimer>0){ctx.strokeStyle="#fff0a6";ctx.lineWidth=4;ctx.beginPath();ctx.arc(player.x,player.y,27,-.8,.8);ctx.stroke();}
   }
@@ -304,6 +404,7 @@
     rect(x+8,y-32,3,3,"#fff3a6");
   }
   function draw() {
+    if(inBossArena){drawBossArena();return;}
     if(inCave){drawCave();return;}
     for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++) drawTile(x,y,map[y][x]);
     // Decorative flowers and grass tufts add texture without obscuring paths.
@@ -365,18 +466,35 @@
     const k=e.key.length===1?e.key.toLowerCase():e.key;
     if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
     keys.add(k);
-    if((k==="j"||e.code==="Enter")&&inCave&&attackTimer<=0&&hasSword){
-      attackTimer=18;const target=hobgoblins.filter(h=>h.level===caveLevel&&h.alive&&Math.hypot(player.x-h.x,player.y-h.y)<52)
-        .sort((a,b)=>Math.hypot(player.x-a.x,player.y-a.y)-Math.hypot(player.x-b.x,player.y-b.y))[0];
-      if(target){target.hp--;if(target.hp<=0){target.alive=false;say((target.elite?"Elite hobgoblin defeated! ":"Hobgoblin defeated! ")+hobgoblins.filter(h=>h.alive).length+" cave guards remain.",140);}else say(target.elite?"You strike the elite hobgoblin's armor!":"You hit the hobgoblin!",100);}
-      else say("Your sword swings through the air. Get closer!",90);
+    if((k==="j"||e.code==="Enter")&&(inCave||inBossArena)&&attackTimer<=0&&(hasSword||hasHeavyAxe)){
+      attackTimer=18;
+      if(inBossArena){
+        const minion=bossSummons.filter(h=>h.alive&&Math.hypot(player.x-h.x,player.y-h.y)<(hasHeavyAxe?68:52)).sort((a,b)=>Math.hypot(player.x-a.x,player.y-a.y)-Math.hypot(player.x-b.x,player.y-b.y))[0];
+        if(minion){minion.hp-=hasHeavyAxe?2:1;if(minion.hp<=0){minion.alive=false;say("Summoned hobgoblin defeated!",120);}else say("You hit the summoned hobgoblin!",100);}
+        else if(!bossDefeated&&Math.hypot(player.x-chieftain.x,player.y-chieftain.y)<(hasHeavyAxe?78:58))damageChieftain();
+        else say("Move closer to strike!",90);
+      }else{
+        const target=hobgoblins.filter(h=>h.level===caveLevel&&h.alive&&Math.hypot(player.x-h.x,player.y-h.y)<(hasHeavyAxe?68:52))
+          .sort((a,b)=>Math.hypot(player.x-a.x,player.y-a.y)-Math.hypot(player.x-b.x,player.y-b.y))[0];
+        if(target){target.hp-=hasHeavyAxe?2:1;if(target.hp<=0){target.alive=false;say((target.elite?"Elite hobgoblin defeated! ":"Hobgoblin defeated! ")+hobgoblins.filter(h=>h.alive).length+" cave guards remain.",140);}else say(target.elite?"You strike the elite hobgoblin's armor!":"You hit the hobgoblin!",100);}
+        else say("Your weapon swings through the air. Get closer!",90);
+      }
     }
     if(e.code==="Space"){
+      if(inBossArena){
+        if(bossDefeated&&heavyAxeAvailable&&Math.hypot(player.x-(10*TILE+16),player.y-(7*TILE+16))<62){heavyAxeAvailable=false;hasHeavyAxe=true;refreshStats();say("You claim the Chieftain's Heavy Axe! Your attacks now deal double damage and reach farther.",280);return;}
+        if(bossDefeated&&player.y>12*TILE&&Math.abs(player.x-(10*TILE+16))<58){inBossArena=false;inCave=true;player.x=bossReturn.x;player.y=bossReturn.y;say("You leave the hidden chamber. The Deep Hall is quiet once more.",220);return;}
+        if(!bossDefeated&&player.y>12*TILE&&Math.abs(player.x-(10*TILE+16))<58){say("The hidden chamber seals behind you! Defeat the Chieftain to open the exit.",180);return;}
+        say(bossDefeated?"Claim the Heavy Axe or use the southern doorway to leave.":"There is no escape until the Chieftain is defeated!",150);return;
+      }
       if(inCave){
         const nearUp=player.x<4*TILE&&player.y>6*TILE&&player.y<9*TILE;
         const nearDown=player.x>15*TILE&&player.y>6*TILE&&player.y<9*TILE;
         const remaining=hobgoblins.filter(h=>h.level===caveLevel&&h.alive).length;
         if(caveLevel===3&&!raftRecovered&&remaining===0&&Math.hypot(player.x-(15*TILE+16),player.y-(7*TILE+16))<62){raftRecovered=true;questState="raft_found";say("You recovered Toby's raft from the deepest chamber! Climb back up and return it to Toby.",280);return;}
+        if(caveLevel===3&&remaining===0&&Math.hypot(player.x-(17*TILE+16),player.y-(7*TILE+16))<62&&!bossEncounterStarted){
+          bossEncounterStarted=true;inCave=false;inBossArena=true;player.x=10*TILE+16;player.y=12*TILE+16;chieftain.x=10*TILE+16;chieftain.y=4*TILE+16;bossHp=16;bossPhase=1;bossDefeated=false;bossSummons.length=0;bossAttackTimer=0;bossWindup=0;bossVulnerable=0;bossCharge=0;say("A hidden doorway opens into an ancient chamber. The Hobgoblin Chieftain turns to face you!",280);return;
+        }
         if(nearUp){if(caveLevel===1){inCave=false;player.x=17*TILE+16;player.y=6*TILE+16;say(raftRecovered?"You emerge with Toby's raft recovered! Return to Toby.":"You climb out of the cave and return to Sunpetal Village.",220);}else{caveLevel--;player.x=3*TILE+16;player.y=7*TILE+16;say("You climb up to cave level "+caveLevel+".",180);}return;}
         if(nearDown){if(remaining>0){say("Defeat every hobgoblin on this level before going deeper!",190);return;}if(caveLevel<3){caveLevel++;player.x=3*TILE+16;player.y=7*TILE+16;say("You descend into cave level "+caveLevel+"...",200);}else say("The deepest chamber is here. Search for Toby's raft!",180);return;}
         say("Find the UP or DOWN stairs. Clear the hobgoblins before descending.",180);return;
@@ -388,7 +506,7 @@
         else say("Keep sailing until you reach a grassy shoreline.",160);return;
       }
       if(!hasSword&&Math.hypot(player.x-swordStone.x,player.y-swordStone.y)<58) {
-        hasSword=true;
+        hasSword=true;refreshStats();
         say("With a mighty tug, you free the ancient sword from the stone! You are ready to face the hobgoblins.",280);
         return;
       }
@@ -411,6 +529,6 @@
   window.addEventListener("keyup",e=>{
     const k=e.key.length===1?e.key.toLowerCase():e.key; keys.delete(k);
   });
-  document.getElementById("health").textContent=health;
+  refreshStats();
   loop();
 })();
