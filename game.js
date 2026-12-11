@@ -8,6 +8,8 @@
   const player = { x: 9*TILE+16, y: 9*TILE+16, speed: 2.25, facing: "down", onRaft: false };
   const raft = { x: 13*TILE+16, y: 10*TILE+16, parked: true, unlocked: false };
   let berries = 0, health = 3, messageTimer = 0;
+  const food={apple:0,bread:0,meat:0,goldenApple:0};
+  let inBuilding=false, currentShop=null, villageLiberated=false, toolsQuest="locked", toolsFound=0;
   let questState="available", inCave=false, inBossArena=false, attackTimer=0, caveLevel=1, raftRecovered=false;
   let bossEncounterStarted=false, bossDefeated=false, bossPhase=1, bossHp=16, bossAttackTimer=0, bossWindup=0, bossVulnerable=0, bossCharge=0;
   let heavyAxeAvailable=false, hasHeavyAxe=false, bossRewardClaimed=false;
@@ -37,6 +39,7 @@
     document.getElementById("berries").textContent=berries;
     document.getElementById("crystals").textContent=ancientCrystals;
     const weapon=document.getElementById("weapon");if(weapon)weapon.textContent=hasHeavyAxe?"Heavy Axe":hasSword?"Ancient Sword":"None";
+    const foodEl=document.getElementById("food");if(foodEl)foodEl.textContent=`${food.apple}A ${food.bread}B ${food.meat}M ${food.goldenApple}G`;
   }
   function aliveDeepHallGuards(){return hobgoblins.filter(h=>h.level===3&&h.alive).length;}
 
@@ -59,17 +62,22 @@
   const swordStone = {x:14*TILE+16,y:6*TILE+16};
   let hasSword = false;
   const houses = [
-    {x:6,y:8,wall:"#d98d55",roof:"#a94338",door:"#68412f",sign:"MILLIE'S HOME"},
-    {x:12,y:8,wall:"#e2c17b",roof:"#477caa",door:"#68412f",sign:"THE BLUE ROOF"},
-    {x:9,y:11,wall:"#c9a0d4",roof:"#76518e",door:"#68412f",sign:"VILLAGE HALL"}
+    {x:6,y:8,wall:"#d98d55",roof:"#a94338",door:"#68412f",sign:"TOBY'S TRADING POST",shop:"Toby the Trader"},
+    {x:12,y:8,wall:"#e2c17b",roof:"#477caa",door:"#68412f",sign:"MARA'S GARDEN SHOP",shop:"Mara the Gardener"},
+    {x:9,y:11,wall:"#c9a0d4",roof:"#76518e",door:"#68412f",sign:"VILLAGE HALL",shop:null},
+    {x:2,y:10,wall:"#c8a0d4",roof:"#76518e",door:"#68412f",sign:"PIP'S POTTERY",shop:"Pip the Potter"},
+    {x:13,y:3,wall:"#b9a1a0",roof:"#59616d",door:"#68412f",sign:"BRAM'S FORGE",shop:"Bram the Blacksmith"}
   ];
   const villagers = [
-    {name:"Mara the Gardener",x:5*TILE+16,y:10*TILE+16,shirt:"#d65c65",hat:"#e7b45c",lines:["Welcome to Sunpetal! Mind the flower beds.","The golden berries grow where the grass is brightest.","I keep seeds for anyone who helps the village."]},
-    {name:"Toby the Trader",x:14*TILE+16,y:8*TILE+16,shirt:"#477eae",hat:"#d9bd79",lines:["Fresh maps, warm bread, and rumors! All out of maps today.","They say a little bridge once crossed the eastern stream.","If you find a shiny berry, don't eat it all at once!"]},
-    {name:"Pip the Potter",x:10*TILE+16,y:10*TILE+16,shirt:"#8c65a9",hat:"#d6d0bf",lines:["I'm making a pot strong enough to hold moonlight.","The old kingdom's crest is hidden somewhere in the ruins.","A friendly hello can make any day brighter."]}
+    {name:"Mara the Gardener",x:13*TILE+16,y:10*TILE+16,shirt:"#d65c65",hat:"#e7b45c",lines:["Welcome to Sunpetal! Mind the flower beds.","The golden berries grow where the grass is brightest.","I keep seeds for anyone who helps the village."]},
+    {name:"Toby the Trader",x:7*TILE+16,y:10*TILE+16,shirt:"#477eae",hat:"#d9bd79",lines:["Fresh maps, warm bread, and rumors! All out of maps today.","They say a little bridge once crossed the eastern stream.","If you find a shiny berry, don't eat it all at once!"]},
+    {name:"Pip the Potter",x:4*TILE+16,y:12*TILE+16,shirt:"#8c65a9",hat:"#d6d0bf",lines:["I'm making a pot strong enough to hold moonlight.","The old kingdom's crest is hidden somewhere in the ruins.","A friendly hello can make any day brighter."]},
+    {name:"Bram the Blacksmith",x:14*TILE+16,y:5*TILE+16,shirt:"#6b5550",hat:"#b5a39a",lines:["Welcome to my forge. A good weapon is worth caring for.","The hobgoblins stole my finest tools when they took the village.","Bring my tools home and I'll make it worth your while."]}
   ];
   const berrySpots = [{x:4,y:8,taken:false},{x:12,y:5,taken:false},{x:17,y:10,taken:false},{x:7,y:13,taken:false}];
   const traveler = {name:"Traveler",x: 10*TILE+16, y: 6*TILE+16, lines:["The old ruins lie beyond the eastern river. Gather berries and explore!"], talkIndex:0};
+  const caveFood=[{x:4,y:10,type:"apple",taken:false},{x:10,y:3,type:"bread",taken:false},{x:16,y:12,type:"meat",taken:false}];
+  const blacksmithTools=[{x:4,y:12,taken:false},{x:10,y:10,taken:false},{x:15,y:3,taken:false}];
 
   function say(text, duration=180) {
     messageEl.textContent = text;
@@ -210,8 +218,10 @@
       }
       if(attackTimer>0)attackTimer--;
       for(const c of crystalSpots)if(!c.taken&&Math.hypot(player.x-(c.x*TILE+16),player.y-(c.y*TILE+16))<19){c.taken=true;ancientCrystals++;document.getElementById("crystals").textContent=ancientCrystals;say("Ancient Crystal collected! ("+ancientCrystals+") Save these for artifacts to come.",180);}
+      if(caveLevel===2)for(const f of caveFood)if(!f.taken&&Math.hypot(player.x-(f.x*TILE+16),player.y-(f.y*TILE+16))<20){f.taken=true;food[f.type]++;refreshStats();say(`${foodLabel(f.type)} collected! Press H to eat healing food.`,170);}
+      if(caveLevel===2&&villageLiberated&&toolsQuest==="accepted")for(const t of blacksmithTools)if(!t.taken&&Math.hypot(player.x-(t.x*TILE+16),player.y-(t.y*TILE+16))<22){t.taken=true;toolsFound++;say(`Bram's stolen tools found (${toolsFound}/3)!`,170);if(toolsFound===3)say("You found all three of Bram's tools! Return to Sunpetal Village.",240);}
     } else {
-      if(!blocked(nx,player.y))player.x=nx;if(!blocked(player.x,ny))player.y=ny;
+      if(!inBuilding){if(!blocked(nx,player.y))player.x=nx;if(!blocked(player.x,ny))player.y=ny;}
       for(const berry of berrySpots)if(!berry.taken&&Math.hypot(player.x-(berry.x*TILE+16),player.y-(berry.y*TILE+16))<18){
         berry.taken=true;berries++;document.getElementById("berries").textContent=berries;say("You found a golden berry! ("+berries+"/4)");
       }
@@ -343,7 +353,10 @@
     stair(2,7,false);if(caveLevel<3)stair(16,7,true);
     ctx.fillStyle="#f3dfb2";ctx.font="bold 12px monospace";ctx.textAlign="center";ctx.fillText("CAVE LEVEL "+caveLevel,10*TILE,24);ctx.font="10px monospace";ctx.fillText(caveLevel===1?"THE UPPER TUNNELS":caveLevel===2?"THE CRYSTAL GROTTO":"THE DEEP HALL",10*TILE,39);
     ctx.fillStyle="#d9e6c7";ctx.fillText("UP",2*TILE+16,7*TILE-4);if(caveLevel<3)ctx.fillText("DOWN",16*TILE+16,7*TILE-4);
-    if(caveLevel===2){for(const c of crystalSpots)if(!c.taken){const x=c.x*TILE+16,y=c.y*TILE+16;rect(x-7,y+5,14,4,"#252a32");rect(x-5,y-7,10,13,"#4bd6e8");rect(x-3,y-12,6,7,"#a4f5f4");rect(x-2,y-5,3,8,"#247eae");rect(x+4,y-4,2,4,"#e0ffff");}}
+    if(caveLevel===2){
+      for(const f of caveFood)if(!f.taken){const x=f.x*TILE+16,y=f.y*TILE+16;drawFood(f.type,x,y);}
+      if(villageLiberated&&toolsQuest==="accepted")for(const t of blacksmithTools)if(!t.taken)drawToolPickup(t.x*TILE+16,t.y*TILE+16);
+      for(const c of crystalSpots)if(!c.taken){const x=c.x*TILE+16,y=c.y*TILE+16;rect(x-7,y+5,14,4,"#252a32");rect(x-5,y-7,10,13,"#4bd6e8");rect(x-3,y-12,6,7,"#a4f5f4");rect(x-2,y-5,3,8,"#247eae");rect(x+4,y-4,2,4,"#e0ffff");}}
     hobgoblins.forEach(h=>{if(h.level===caveLevel&&h.alive)drawHobgoblin(h);});
     if(caveLevel===3){drawRaft(15*TILE+16,7*TILE+16);if(raftRecovered){rect(14*TILE+3,6*TILE+2,62,12,"#253c36");ctx.fillStyle="#e7e7b8";ctx.font="9px monospace";ctx.fillText("RAFT FOUND!",15*TILE+16,6*TILE+11);}if(aliveDeepHallGuards()===0){rect(17*TILE+3,6*TILE+3,26,26,"#171923");rect(17*TILE+8,6*TILE+7,16,20,"#3a2b49");ctx.fillStyle="#d9c0ff";ctx.font="9px monospace";ctx.fillText("SECRET",17*TILE+16,6*TILE-2);}}
     drawPerson(player.x,player.y,"#277c57","#367d42",true);
@@ -406,6 +419,7 @@
   function draw() {
     if(inBossArena){drawBossArena();return;}
     if(inCave){drawCave();return;}
+    if(inBuilding){drawBuildingInterior();return;}
     for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++) drawTile(x,y,map[y][x]);
     // Decorative flowers and grass tufts add texture without obscuring paths.
     for(let i=0;i<54;i++) {
@@ -418,7 +432,9 @@
     trees.forEach(([x,y])=>drawTree(x,y));
     rocks.forEach(([x,y])=>drawRock(x,y));
     drawSwordStone();
-    houses.forEach(drawHouse);
+    // The old square tree only appears once Sunpetal has been liberated.
+    if(villageLiberated)drawDyingVillageTree();
+    houses.forEach(h=>{if(!villageLiberated || h.shop || h.sign==="VILLAGE HALL")drawHouse(h);});
     // Massive eastern cliff and deep cave mouth. The rock wall runs to the map edge,
     // making the entrance feel like a passage into a much larger underground world.
     drawEasternCaveCliff();
@@ -444,6 +460,32 @@
     const toby=villagers.find(n=>n.name==="Toby the Trader");
     if(questState==="available"||questState==="raft_found")drawQuestMarker(toby.x,toby.y,"!");
     else if(questState==="accepted")drawQuestMarker(toby.x,toby.y,"?");
+    if(villageLiberated&&toolsQuest==="available"){const bram=villagers.find(n=>n.name==="Bram the Blacksmith");drawQuestMarker(bram.x,bram.y,"!");}
+    if(villageLiberated&&toolsQuest==="accepted"){const bram=villagers.find(n=>n.name==="Bram the Blacksmith");drawQuestMarker(bram.x,bram.y,"?");}
+  }
+  function foodLabel(type){return ({apple:"Apple",bread:"Bread",meat:"Cooked Meat",goldenApple:"Golden Apple"})[type]||type;}
+  function drawFood(type,x,y){
+    if(type==="apple"){rect(x-7,y-5,14,13,"#bd3d35");rect(x-5,y-8,10,4,"#e85b43");rect(x+1,y-11,3,5,"#6c4b2e");rect(x+3,y-10,6,3,"#6eb34c");}
+    else if(type==="bread"){rect(x-9,y-5,18,12,"#a96b35");rect(x-7,y-8,14,7,"#d69b50");rect(x-4,y-5,2,3,"#f0cf8b");rect(x+3,y-4,2,3,"#f0cf8b");}
+    else if(type==="meat"){rect(x-8,y-5,14,11,"#a9433f");rect(x-5,y-8,9,6,"#d46a55");rect(x+5,y-2,7,5,"#ead9b9");rect(x+8,y-3,3,7,"#fff0d2");}
+    else {drawFood("apple",x,y);rect(x-8,y-7,16,15,"#f3c94c");rect(x-5,y-5,10,11,"#ffdf65");rect(x+1,y-11,3,5,"#6c4b2e");}
+  }
+  function drawToolPickup(x,y){rect(x-8,y-3,16,6,"#a9b5b7");rect(x-2,y-7,4,14,"#805331");rect(x-9,y-7,5,5,"#d6dfe0");rect(x+4,y+2,5,5,"#d6dfe0");}
+  function drawDyingVillageTree(){const x=10*TILE+16,y=4*TILE+16;rect(x-25,y+18,50,9,"#786044");rect(x-6,y-4,12,31,"#785033");rect(x-4,y-19,8,20,"#94613b");rect(x-4,y-13,4,4,"#a77a4c");rect(x-23,y-29,9,5,"#735039");rect(x+12,y-35,11,5,"#735039");rect(x-2,y-35,5,6,"#735039");rect(x-24,y-32,5,4,"#9b7b4c");rect(x+18,y-38,5,4,"#9b7b4c");rect(x+1,y-42,4,3,"#8ba65a");}
+  function drawBuildingInterior(){
+    rect(0,0,640,480,"#45352e");rect(18,18,604,444,"#9a7651");rect(25,25,590,430,"#c99b68");
+    for(let y=38;y<450;y+=32){rect(30,y,580,2,"#a77c53");for(let x=42+(y%64);x<610;x+=96)rect(x,y+3,2,25,"#b78658");}
+    rect(210,70,220,16,"#65452f");rect(220,86,200,12,"#8a5c39");
+    rect(85,120,120,70,"#805337");rect(435,120,120,70,"#805337");
+    rect(90,126,110,58,"#b98a5a");rect(440,126,110,58,"#b98a5a");
+    if(currentShop==="Bram the Blacksmith"){rect(250,120,140,110,"#37343b");rect(265,138,110,75,"#d45b35");rect(278,151,84,55,"#ff9c43");rect(300,168,40,34,"#ffe07b");rect(270,260,100,26,"#555b62");rect(300,242,40,18,"#b6c0c1");}
+    else if(currentShop==="Pip the Potter"){for(let i=0;i<5;i++){rect(105+i*90,245,28,35,"#9b6e9e");rect(110+i*90,238,18,9,"#c39ac2");}}
+    else if(currentShop==="Mara the Gardener"){for(let i=0;i<5;i++){drawFood(["apple","bread","meat","goldenApple","apple"][i],130+i*90,255);}}
+    else {rect(265,220,110,35,"#70472e");rect(280,205,80,15,"#bd915e");}
+    ctx.fillStyle="#fff0c9";ctx.textAlign="center";ctx.font="bold 17px monospace";ctx.fillText(currentShop||"SUNPETAL VILLAGE HALL",320,55);
+    if(currentShop){const list={"Toby the Trader":[["Torch",3],["Apple ration",2],["Rope",4],["Bread ration",4]],"Mara the Gardener":[["Apple",2],["Bread",4],["Cooked Meat",6],["Golden Apple",15]],"Pip the Potter":[["Clay Pot",3],["Blue Vase",5],["Sunpetal Urn",8],["Decorative Tile",4]],"Bram the Blacksmith":[["Iron Shard",5],["Sharpening",8],["Iron Blade",15],["Heavy Axe Tempering",25]]}[currentShop];
+      ctx.font="13px monospace";ctx.textAlign="left";ctx.fillStyle="#fff2d0";ctx.fillText("GOLDEN BERRIES: "+berries,70,325);list.forEach((it,i)=>{ctx.fillText(`${i+1}. ${it[0]}  —  ${it[1]} berries`,90,355+i*24);});ctx.fillText("Press 1–4 to purchase · SPACE to leave",90,445);
+    }else{ctx.fillStyle="#fff2d0";ctx.font="14px monospace";ctx.fillText("Village noticeboard",320,345);ctx.fillText("SPACE to return outside",320,415);}
   }
   function drawHouse(h) {
     const x=h.x*TILE, y=h.y*TILE;
@@ -480,7 +522,28 @@
         else say("Your weapon swings through the air. Get closer!",90);
       }
     }
+    if(!e.repeat&&!inBossArena&&!inBuilding&&k==="h"){
+      const type=food.meat>0?"meat":food.bread>0?"bread":food.apple>0?"apple":food.goldenApple>0?"goldenApple":null;
+      if(!type){say("You have no healing food. Search the caves for supplies.",150);return;}
+      if(health>=3){say("Your hearts are already full. Save that food for later.",150);return;}
+      food[type]--;health=Math.min(3,health+({apple:1,bread:2,meat:3,goldenApple:4}[type]));refreshStats();say(`${foodLabel(type)} eaten. You restored your health!`,170);return;
+    }
+    if(inBuilding&&!e.repeat&&["1","2","3","4"].includes(k)){
+      const catalogs={
+        "Toby the Trader":[["Torch",3],["Travel Rations (Apple)",2],["Rope",4],["Small Potion (Bread)",4]],
+        "Mara the Gardener":[["Apple",2],["Bread",4],["Cooked Meat",6],["Golden Apple",15]],
+        "Pip the Potter":[["Clay Pot",3],["Blue Vase",5],["Sunpetal Urn",8],["Decorative Tile",4]],
+        "Bram the Blacksmith":[["Iron Shard",5],["Weapon Sharpening",8],["Iron Blade",15],["Heavy Axe Tempering",25]]
+      };
+      const item=catalogs[currentShop]?.[Number(k)-1];
+      if(!item){say("There is no item in that slot.",120);return;}
+      if(berries<item[1]){say(`That costs ${item[1]} Golden Berries. You need more currency.`,160);return;}
+      berries-=item[1];
+      if(currentShop==="Mara the Gardener"){const types=["apple","bread","meat","goldenApple"];food[types[Number(k)-1]]++;}
+      refreshStats();say(`Purchased ${item[0]} for ${item[1]} Golden Berries.`,170);return;
+    }
     if(e.code==="Space"){
+      if(inBuilding){inBuilding=false;currentShop=null;player.x=player.x;player.y=player.y;say("You step back outside into Sunpetal Village.",150);return;}
       if(inBossArena){
         if(bossDefeated&&heavyAxeAvailable&&Math.hypot(player.x-(10*TILE+16),player.y-(7*TILE+16))<62){heavyAxeAvailable=false;hasHeavyAxe=true;refreshStats();say("You claim the Chieftain's Heavy Axe! Your attacks now deal double damage and reach farther.",280);return;}
         if(bossDefeated&&player.y>12*TILE&&Math.abs(player.x-(10*TILE+16))<58){inBossArena=false;inCave=true;player.x=bossReturn.x;player.y=bossReturn.y;say("You leave the hidden chamber. The Deep Hall is quiet once more.",220);return;}
@@ -510,6 +573,17 @@
         say("With a mighty tug, you free the ancient sword from the stone! You are ready to face the hobgoblins.",280);
         return;
       }
+      if(villageLiberated){
+        const door=houses.find(h=>Math.hypot(player.x-(h.x*TILE+36),player.y-(h.y*TILE+70))<45);
+        if(door){inBuilding=true;currentShop=door.shop;say(door.shop?`You enter ${door.shop}'s shop. Browse the counter and press 1–4 to buy.`:"You enter the village hall. The noticeboard is ready for new tasks.",220);return;}
+      }
+      const bram=villagers.find(n=>n.name==="Bram the Blacksmith");
+      if(villageLiberated&&Math.hypot(player.x-bram.x,player.y-bram.y)<62){
+        if(toolsQuest==="available"){toolsQuest="accepted";say("Bram: The hobgoblins stole my three finest tools. I believe they left them in the Crystal Grotto. Please bring them back!",300);}
+        else if(toolsQuest==="accepted"&&toolsFound<3)say(`Bram: Please search the Crystal Grotto for my tools. You've found ${toolsFound} of 3.`,230);
+        else if(toolsQuest==="accepted"&&toolsFound===3){toolsQuest="complete";berries+=10;refreshStats();say("Bram: My tools! You have my thanks. Take 10 Golden Berries, and I'll offer weapon upgrades here at my forge.",300);}
+        else say("Bram: My forge is yours to use. Keep your weapons sharp!",220);return;
+      }
       const toby=villagers.find(n=>n.name==="Toby the Trader");
       if(Math.hypot(player.x-toby.x,player.y-toby.y)<62){
         if(questState==="available"){questState="accepted";say("Toby: My little raft was dragged into the cave east of here by hobgoblins! Please find it. Be careful in there!",300);}
@@ -517,7 +591,7 @@
         else if(questState==="raft_found"){questState="complete";raft.unlocked=true;raft.parked=true;raft.x=13*TILE+16;raft.y=10*TILE+16;say("Toby: You got it back! Keep the raft as a thank-you. The waterways are yours to explore!",300);}
         else say("Toby: Enjoy that raft! I hear there are golden berries across the water.",220);return;
       }
-      if(questState==="accepted"&&Math.hypot(player.x-(17*TILE+16),player.y-(6*TILE+16))<65){
+      if((questState==="accepted"||(villageLiberated&&questState==="complete"))&&Math.hypot(player.x-(17*TILE+16),player.y-(6*TILE+16))<65){
         if(!hasSword){say("The cave is dangerous. Pull the sword from the stone nearby before going in!",240);return;}
         inCave=true;caveLevel=1;player.x=3*TILE+16;player.y=7*TILE+16;say("The cave is cold and quiet... then you hear hobgoblins nearby!",220);return;}
       if(raft.unlocked&&raft.parked&&Math.hypot(player.x-raft.x,player.y-raft.y)<54){player.onRaft=true;raft.parked=false;player.x=raft.x;player.y=raft.y;say("You climb aboard the wooden raft! Use the arrows or WASD to sail.",220);return;}

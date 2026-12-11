@@ -76,3 +76,15 @@ Defeat all enemies on a level before using the DOWN stairs. Press SPACE at the U
 
 ## Publish the Chieftain update
 Upload and replace `index.html`, `style.css`, `game.js`, and `README.md` in the root of your GitHub repository, then commit the changes. Refresh the published GitHub Pages site.
+
+
+## Sunpetal Village Liberation, Shops, and Healing Food
+- Defeating the Hobgoblin Chieftain liberates Sunpetal Village. The four shop buildings and village hall become enterable when you return to the surface.
+- The village square now has a visibly dying old tree at its center. Its restoration is reserved for a later story quest.
+- Four shopkeepers run distinct shops: Toby the Trader (general supplies), Mara the Gardener (food), Pip the Potter (pottery), and Bram the Blacksmith (smithing supplies and weapon services). Approach a building's front door and press SPACE to enter. In a shop, press 1–4 to purchase an item; press SPACE to leave. Purchases use Golden Berries, which remain currency.
+- After liberation, speak with Bram to begin **The Blacksmith's Missing Tools**. Find three stolen tools in Level 2 — The Crystal Grotto, then return to Bram for 10 Golden Berries.
+- Healing food can be found in Level 2: an Apple (1 heart), Bread (2 hearts), and Cooked Meat (3 hearts). Walk over food to collect it, then press **H** to eat the best available food. Golden Apples (4 hearts) are a separate rare healing item; Golden Berries are never food.
+- Food inventory is displayed in the status bar as A (Apple), B (Bread), M (Cooked Meat), and G (Golden Apple).
+
+## Publish the Sunpetal and healing update
+Upload and replace `index.html`, `style.css`, `game.js`, and `README.md` in the root of your GitHub repository, then commit the changes. Refresh the published GitHub Pages site.
