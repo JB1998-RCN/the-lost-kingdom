@@ -85,6 +85,85 @@
   ];
   const blacksmithTools=[{x:4,y:12,taken:false},{x:10,y:10,taken:false},{x:15,y:3,taken:false}];
 
+  // Browser-local save slot. This records the complete mutable adventure state.
+  const SAVE_KEY="theLostKingdomSave_v1";
+  let autosaveEnabled=false;
+  const saveStatus=document.getElementById("save-status");
+  let storageReady=false;
+  try {
+    const probe=SAVE_KEY+"_probe";
+    localStorage.setItem(probe,"ok");
+    storageReady=localStorage.getItem(probe)==="ok";
+    localStorage.removeItem(probe);
+  } catch(err) { storageReady=false; }
+  if(saveStatus) saveStatus.textContent=storageReady?"Storage ready · autosave every 10 seconds":"Browser storage blocked · saves may not persist";
+  function gameSnapshot(){
+    return {
+      version:1, savedAt:new Date().toISOString(),
+      player:{...player}, raft:{...raft}, berries, health, food:{...food},
+      inBuilding,currentShop,villageLiberated,toolsQuest,toolsFound,questState,
+      inCave,inBossArena,attackTimer,caveLevel,raftRecovered,
+      bossEncounterStarted,bossDefeated,bossPhase,bossHp,bossAttackTimer,bossWindup,bossVulnerable,bossCharge,
+      heavyAxeAvailable,hasHeavyAxe,bossRewardClaimed,chieftain:{...chieftain},bossReturn:{...bossReturn},caveReturn:{...caveReturn},
+      bossSummons:bossSummons.map(x=>({...x})), hobgoblins:hobgoblins.map(x=>({...x})),
+      ancientCrystals,crystalSpots:crystalSpots.map(x=>({...x})), berrySpots:berrySpots.map(x=>({...x})),
+      caveFood:caveFood.map(x=>({...x})), caveSupplyChests:caveSupplyChests.map(x=>({...x,loot:{...x.loot}})),
+      blacksmithTools:blacksmithTools.map(x=>({...x})), hasSword,
+      villagers:villagers.map(x=>({talkIndex:x.talkIndex||0})), traveler:{x:traveler.x,y:traveler.y,talkIndex:traveler.talkIndex||0}
+    };
+  }
+  function saveGame(quiet=false){
+    autosaveEnabled=true;
+    try{
+      const payload=JSON.stringify(gameSnapshot());
+      localStorage.setItem(SAVE_KEY,payload);
+      const verified=localStorage.getItem(SAVE_KEY);
+      if(verified!==payload) throw new Error("Save verification failed");
+      if(saveStatus)saveStatus.textContent="Saved on this browser · verified";
+      if(!quiet)say("Game saved! Your adventure is safe on this device.",180);
+      return true;
+    }catch(err){
+      if(saveStatus)saveStatus.textContent="SAVE FAILED · browser storage unavailable";
+      if(!quiet)say("Unable to save in this browser. Check its storage settings.",200);
+      return false;
+    }
+  }
+  function loadGame(){
+    let d;
+    try{d=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");}catch(err){d=null;}
+    if(!d||d.version!==1){say("No saved adventure found on this device yet.",170);return false;}
+    try{
+      autosaveEnabled=true;
+      Object.assign(player,d.player||{});Object.assign(raft,d.raft||{});
+      const fields={berries:"berries",health:"health",inBuilding:"inBuilding",currentShop:"currentShop",villageLiberated:"villageLiberated",toolsQuest:"toolsQuest",toolsFound:"toolsFound",questState:"questState",inCave:"inCave",inBossArena:"inBossArena",attackTimer:"attackTimer",caveLevel:"caveLevel",raftRecovered:"raftRecovered",bossEncounterStarted:"bossEncounterStarted",bossDefeated:"bossDefeated",bossPhase:"bossPhase",bossHp:"bossHp",bossAttackTimer:"bossAttackTimer",bossWindup:"bossWindup",bossVulnerable:"bossVulnerable",bossCharge:"bossCharge",heavyAxeAvailable:"heavyAxeAvailable",hasHeavyAxe:"hasHeavyAxe",bossRewardClaimed:"bossRewardClaimed",ancientCrystals:"ancientCrystals",hasSword:"hasSword"};
+      for(const [key,target] of Object.entries(fields))if(d[key]!==undefined){
+        if(target==="hasSword")hasSword=d[key];else if(target==="berries")berries=d[key];else if(target==="health")health=d[key];else if(target==="inBuilding")inBuilding=d[key];else if(target==="currentShop")currentShop=d[key];else if(target==="villageLiberated")villageLiberated=d[key];else if(target==="toolsQuest")toolsQuest=d[key];else if(target==="toolsFound")toolsFound=d[key];else if(target==="questState")questState=d[key];else if(target==="inCave")inCave=d[key];else if(target==="inBossArena")inBossArena=d[key];else if(target==="attackTimer")attackTimer=d[key];else if(target==="caveLevel")caveLevel=d[key];else if(target==="raftRecovered")raftRecovered=d[key];else if(target==="bossEncounterStarted")bossEncounterStarted=d[key];else if(target==="bossDefeated")bossDefeated=d[key];else if(target==="bossPhase")bossPhase=d[key];else if(target==="bossHp")bossHp=d[key];else if(target==="bossAttackTimer")bossAttackTimer=d[key];else if(target==="bossWindup")bossWindup=d[key];else if(target==="bossVulnerable")bossVulnerable=d[key];else if(target==="bossCharge")bossCharge=d[key];else if(target==="heavyAxeAvailable")heavyAxeAvailable=d[key];else if(target==="hasHeavyAxe")hasHeavyAxe=d[key];else if(target==="bossRewardClaimed")bossRewardClaimed=d[key];else if(target==="ancientCrystals")ancientCrystals=d[key];
+      }
+      Object.assign(food,d.food||{});Object.assign(chieftain,d.chieftain||{});Object.assign(bossReturn,d.bossReturn||{});Object.assign(caveReturn,d.caveReturn||{});
+      const replace=(target,source)=>{if(Array.isArray(source))target.splice(0,target.length,...source.map(x=>({...x,loot:x.loot?{...x.loot}:undefined})));};
+      replace(hobgoblins,d.hobgoblins);replace(bossSummons,d.bossSummons);replace(crystalSpots,d.crystalSpots);replace(berrySpots,d.berrySpots);replace(caveFood,d.caveFood);replace(caveSupplyChests,d.caveSupplyChests);replace(blacksmithTools,d.blacksmithTools);
+      (d.villagers||[]).forEach((v,i)=>{if(villagers[i])villagers[i].talkIndex=v.talkIndex||0;});
+      if(d.traveler){traveler.x=d.traveler.x;traveler.y=d.traveler.y;traveler.talkIndex=d.traveler.talkIndex||0;}
+      refreshStats();if(saveStatus)saveStatus.textContent="Save loaded";
+      say("Welcome back! Your saved adventure has been restored.",220);return true;
+    }catch(err){say("That save could not be loaded. It may be damaged.",200);return false;}
+  }
+  document.getElementById("save-game")?.addEventListener("click",()=>saveGame(false));
+  document.getElementById("continue-game")?.addEventListener("click",()=>loadGame());
+  document.getElementById("new-game")?.addEventListener("click",()=>{if(window.confirm("Start a new adventure? This will replace the saved game on this device.")){try{localStorage.removeItem(SAVE_KEY);}catch(err){}window.location.reload();}});
+  document.getElementById("delete-save")?.addEventListener("click",()=>{try{localStorage.removeItem(SAVE_KEY);if(saveStatus)saveStatus.textContent="No saved game";say("Saved game deleted from this device.",170);}catch(err){say("Could not delete the saved game.",170);}});
+  try{
+    if(localStorage.getItem(SAVE_KEY)){
+      if(saveStatus)saveStatus.textContent="Existing save found · choose Continue Game";
+      autosaveEnabled=true;
+    } else {
+      autosaveEnabled=true;
+      if(saveStatus)saveStatus.textContent=storageReady?"No save yet · autosave starts after you play":"Storage unavailable · use a browser that allows local storage";
+    }
+  }catch(err){autosaveEnabled=false;if(saveStatus)saveStatus.textContent="Storage unavailable · saves disabled";}
+  window.addEventListener("pagehide",()=>{if(autosaveEnabled)saveGame(true);});
+  setInterval(()=>{if(autosaveEnabled)saveGame(true);},10000);
+
   function say(text, duration=180) {
     messageEl.textContent = text;
     messageTimer = duration;
@@ -292,8 +371,9 @@
     }
     if(bossHp===0){
       bossDefeated=true;bossSummons.forEach(h=>h.alive=false);heavyAxeAvailable=true;
+      villageLiberated=true;toolsQuest="available";
       if(!bossRewardClaimed){ancientCrystals+=25;berries+=50;bossRewardClaimed=true;refreshStats();}
-      say("The Hobgoblin Chieftain is defeated! You earn 25 Ancient Crystals and 50 Golden Berries. A mighty axe remains!",300);
+      say("The Hobgoblin Chieftain is defeated! Sunpetal Village is liberated! You earn 25 Ancient Crystals and 50 Golden Berries. A mighty axe remains!",340);
     }
   }
   function drawRaft(x,y) {
@@ -436,6 +516,7 @@
         else {rect(x,y,2,5,"#347f43");rect(x+2,y-2,2,4,"#82c65b");}
       }
     }
+    if(villageLiberated)drawLiberatedVillage();
     trees.forEach(([x,y])=>drawTree(x,y));
     rocks.forEach(([x,y])=>drawRock(x,y));
     drawSwordStone();
@@ -490,6 +571,31 @@
   }
   function drawToolPickup(x,y){rect(x-8,y-3,16,6,"#a9b5b7");rect(x-2,y-7,4,14,"#805331");rect(x-9,y-7,5,5,"#d6dfe0");rect(x+4,y+2,5,5,"#d6dfe0");}
   function drawDyingVillageTree(){const x=10*TILE+16,y=4*TILE+16;rect(x-25,y+18,50,9,"#786044");rect(x-6,y-4,12,31,"#785033");rect(x-4,y-19,8,20,"#94613b");rect(x-4,y-13,4,4,"#a77a4c");rect(x-23,y-29,9,5,"#735039");rect(x+12,y-35,11,5,"#735039");rect(x-2,y-35,5,6,"#735039");rect(x-24,y-32,5,4,"#9b7b4c");rect(x+18,y-38,5,4,"#9b7b4c");rect(x+1,y-42,4,3,"#8ba65a");}
+  function drawLiberatedVillage(){
+    // A full celebratory makeover: restored paving, planted beds, bunting, lanterns,
+    // repaired fences, market awnings and welcoming square decorations.
+    // Flower beds
+    [[4,9,3,1],[11,9,3,1],[3,13,3,1],[15,11,2,2],[8,5,2,1]].forEach(([tx,ty,w,h])=>{
+      rect(tx*TILE-2,ty*TILE-2,w*TILE+4,h*TILE+4,"#795333");
+      rect(tx*TILE,ty*TILE,w*TILE,h*TILE,"#4a8d45");
+      for(let i=0;i<w*h*2;i++){const fx=tx*TILE+5+(i*17)%(w*TILE-8),fy=ty*TILE+5+(i*11)%(h*TILE-8);drawFlower(fx,fy,["#fff0a6","#f6a6c8","#b9d9ff","#fff7e4"][i%4]);}
+    });
+    // New paving and restored plaza around the still-dying ancient tree.
+    rect(8*TILE,3*TILE,4*TILE,3*TILE,"#b78e56");rect(8*TILE+3,3*TILE+3,4*TILE-6,3*TILE-6,"#d9bd7d");
+    for(let i=0;i<12;i++){rect(8*TILE+8+(i%4)*28,3*TILE+8+Math.floor(i/4)*25,2,2,"#f1dba2");}
+    // Colorful village bunting across the square.
+    rect(5*TILE,7*TILE,10*TILE,2,"#704b38");
+    for(let i=0;i<10;i++){const x=5*TILE+8+i*30;rect(x,7*TILE+2,8,8,["#d94f55","#f1c64e","#4f9cc0","#7cb95a"][i%4]);rect(x+2,7*TILE+4,4,3,"#fff0c5");}
+    // Lantern posts with warm glowing panes.
+    [[5,7],[15,7],[7,12],[14,12],[10,6]].forEach(([tx,ty])=>{const x=tx*TILE+16,y=ty*TILE+16;rect(x-2,y-1,4,18,"#70482e");rect(x-6,y-10,12,10,"#6b452d");rect(x-4,y-8,8,6,"#ffe08a");rect(x-2,y-6,4,3,"#fff4bf");rect(x-7,y-12,14,2,"#c28a42");});
+    // Repaired low fences, flowering trellises and welcome board.
+    [[3,10,4],[15,9,3],[2,13,3]].forEach(([tx,ty,n])=>{for(let i=0;i<n;i++){const x=(tx+i)*TILE;rect(x+4,ty*TILE+15,3,13,"#815332");rect(x+4,ty*TILE+18,24,3,"#d0a36a");}});
+    // Shopfront awnings make the reopened businesses visibly active.
+    houses.filter(h=>h.shop).forEach((h,i)=>{const x=h.x*TILE+9,y=h.y*TILE+25;rect(x,y,54,7,"#f3dfb5");for(let j=0;j<6;j++)rect(x+j*9,y,5,7,["#d84e4e","#f1c65a","#4d91b4","#f3dfb5"][j%4]);});
+    // Celebration pennants at the entrance and a welcoming sign.
+    rect(16*TILE,8*TILE,2,28,"#75492e");rect(16*TILE+2,8*TILE,18,9,"#e8c85d");rect(16*TILE+5,8*TILE+2,11,5,"#fff0b2");
+    ctx.fillStyle="#fff1c4";ctx.textAlign="center";ctx.font="bold 9px monospace";ctx.fillText("SUNPETAL IS FREE!",10*TILE+16,7*TILE-5);
+  }
   function drawBuildingInterior(){
     rect(0,0,640,480,"#45352e");rect(18,18,604,444,"#9a7651");rect(25,25,590,430,"#c99b68");
     for(let y=38;y<450;y+=32){rect(30,y,580,2,"#a77c53");for(let x=42+(y%64);x<610;x+=96)rect(x,y+3,2,25,"#b78658");}

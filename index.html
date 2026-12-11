@@ -21,11 +21,21 @@
         <span>Food: <b id="food">0A 0B 0M 0G</b></span>
       </div>
     </header>
+    <section class="save-panel" aria-label="Save controls" id="save-controls">
+      <strong class="save-heading">Adventure Save</strong>
+      <button id="save-game" type="button">Save Game</button>
+      <button id="continue-game" type="button">Continue Game</button>
+      <button id="delete-save" type="button" class="quiet-button">Delete Save</button>
+      <button id="new-game" type="button" class="quiet-button">Start New Game</button>
+      <span id="save-status" role="status" aria-live="polite">Checking save storage…</span>
+    </section>
     <section class="game-frame" aria-label="Game area">
       <canvas id="game" width="640" height="480" aria-label="Top-down pixel adventure game"></canvas>
       <div id="message" class="message">Welcome to Sunpetal Village! Explore and say hello.</div>
     </section>
     <section class="help">
+      <div><b>Save</b><span>Click Save Game; progress also autosaves every 10 seconds on this browser.</span></div>
+      <div><b>Continue</b><span>Continue Game restores your latest saved adventure</span></div>
       <div><b>Move</b><span>WASD or arrow keys</span></div>
       <div><b>Interact</b><span>Space near a villager or raft</span></div>
       <div><b>Raft</b><span>Earn it from Toby's cave quest; Space to board or land</span></div>
