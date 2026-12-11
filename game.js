@@ -77,6 +77,12 @@
   const berrySpots = [{x:4,y:8,taken:false},{x:12,y:5,taken:false},{x:17,y:10,taken:false},{x:7,y:13,taken:false}];
   const traveler = {name:"Traveler",x: 10*TILE+16, y: 6*TILE+16, lines:["The old ruins lie beyond the eastern river. Gather berries and explore!"], talkIndex:0};
   const caveFood=[{x:4,y:10,type:"apple",taken:false},{x:10,y:3,type:"bread",taken:false},{x:16,y:12,type:"meat",taken:false}];
+  // One-use supply chests ensure each cave level offers a dependable healing reserve.
+  const caveSupplyChests=[
+    {level:1,x:4,y:4,opened:false,loot:{apple:2},label:"Upper Tunnels Supply Chest"},
+    {level:2,x:8,y:12,opened:false,loot:{bread:1,meat:1},label:"Crystal Grotto Supply Chest"},
+    {level:3,x:4,y:4,opened:false,loot:{meat:1,bread:1},label:"Deep Hall Supply Chest"}
+  ];
   const blacksmithTools=[{x:4,y:12,taken:false},{x:10,y:10,taken:false},{x:15,y:3,taken:false}];
 
   function say(text, duration=180) {
@@ -353,6 +359,7 @@
     stair(2,7,false);if(caveLevel<3)stair(16,7,true);
     ctx.fillStyle="#f3dfb2";ctx.font="bold 12px monospace";ctx.textAlign="center";ctx.fillText("CAVE LEVEL "+caveLevel,10*TILE,24);ctx.font="10px monospace";ctx.fillText(caveLevel===1?"THE UPPER TUNNELS":caveLevel===2?"THE CRYSTAL GROTTO":"THE DEEP HALL",10*TILE,39);
     ctx.fillStyle="#d9e6c7";ctx.fillText("UP",2*TILE+16,7*TILE-4);if(caveLevel<3)ctx.fillText("DOWN",16*TILE+16,7*TILE-4);
+    for(const chest of caveSupplyChests)if(chest.level===caveLevel)drawSupplyChest(chest.x*TILE+16,chest.y*TILE+16,chest.opened);
     if(caveLevel===2){
       for(const f of caveFood)if(!f.taken){const x=f.x*TILE+16,y=f.y*TILE+16;drawFood(f.type,x,y);}
       if(villageLiberated&&toolsQuest==="accepted")for(const t of blacksmithTools)if(!t.taken)drawToolPickup(t.x*TILE+16,t.y*TILE+16);
@@ -464,6 +471,17 @@
     if(villageLiberated&&toolsQuest==="accepted"){const bram=villagers.find(n=>n.name==="Bram the Blacksmith");drawQuestMarker(bram.x,bram.y,"?");}
   }
   function foodLabel(type){return ({apple:"Apple",bread:"Bread",meat:"Cooked Meat",goldenApple:"Golden Apple"})[type]||type;}
+  function drawSupplyChest(x,y,opened){
+    // Chunky wooden chest with bright brass bands, readable against every cave palette.
+    rect(x-12,y-7,24,16,"#684329");
+    rect(x-10,y-10,20,7,opened?"#76502f":"#a66a37");
+    rect(x-12,y-7,24,3,"#c28a49");
+    rect(x-10,y+2,20,3,"#9a5d30");
+    rect(x-3,y-5,6,9,"#e9c66b");
+    rect(x-1,y-2,2,4,"#76502f");
+    if(opened){rect(x-9,y-16,18,5,"#6b482d");rect(x-7,y-18,14,3,"#c28a49");}
+    else {rect(x-9,y-13,18,4,"#bd8042");rect(x-7,y-14,14,2,"#e0b565");}
+  }
   function drawFood(type,x,y){
     if(type==="apple"){rect(x-7,y-5,14,13,"#bd3d35");rect(x-5,y-8,10,4,"#e85b43");rect(x+1,y-11,3,5,"#6c4b2e");rect(x+3,y-10,6,3,"#6eb34c");}
     else if(type==="bread"){rect(x-9,y-5,18,12,"#a96b35");rect(x-7,y-8,14,7,"#d69b50");rect(x-4,y-5,2,3,"#f0cf8b");rect(x+3,y-4,2,3,"#f0cf8b");}
@@ -551,6 +569,13 @@
         say(bossDefeated?"Claim the Heavy Axe or use the southern doorway to leave.":"There is no escape until the Chieftain is defeated!",150);return;
       }
       if(inCave){
+        const nearbyChest=caveSupplyChests.find(c=>c.level===caveLevel&&!c.opened&&Math.hypot(player.x-(c.x*TILE+16),player.y-(c.y*TILE+16))<54);
+        if(nearbyChest){
+          nearbyChest.opened=true;
+          const found=[];
+          for(const [type,count] of Object.entries(nearbyChest.loot)){food[type]+=count;found.push(`${count} ${foodLabel(type)}${count>1?"s":""}`);}
+          refreshStats();say(`Supply chest opened! You found ${found.join(" and ")}. Press H to heal when needed.`,260);return;
+        }
         const nearUp=player.x<4*TILE&&player.y>6*TILE&&player.y<9*TILE;
         const nearDown=player.x>15*TILE&&player.y>6*TILE&&player.y<9*TILE;
         const remaining=hobgoblins.filter(h=>h.level===caveLevel&&h.alive).length;

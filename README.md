@@ -88,3 +88,12 @@ Upload and replace `index.html`, `style.css`, `game.js`, and `README.md` in the 
 
 ## Publish the Sunpetal and healing update
 Upload and replace `index.html`, `style.css`, `game.js`, and `README.md` in the root of your GitHub repository, then commit the changes. Refresh the published GitHub Pages site.
+
+
+## Cave Healing Supply Chests
+- Each of the three cave levels now contains one visible wooden supply chest.
+- Approach a chest and press **SPACE** to open it. Each chest can be opened only once per play session.
+- Level 1 — The Upper Tunnels: 2 Apples.
+- Level 2 — The Crystal Grotto: 1 Bread and 1 Cooked Meat. Existing loose food pickups remain available here too.
+- Level 3 — The Deep Hall: 1 Cooked Meat and 1 Bread, giving the player a final reserve before the deepest encounters.
+- Food is added to the inventory shown in the status bar. Press **H** to eat the best available food when health is below maximum. Golden Berries remain currency and are never included in food chests.
