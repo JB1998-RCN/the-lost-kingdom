@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Lost Kingdom — A Pixel Adventure</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div>
+        <p class="eyebrow">A colorful fantasy adventure</p>
+        <h1>The Lost Kingdom</h1>
+      </div>
+      <div class="stats">
+        <span>♥ <b id="health">3</b></span>
+        <span>✦ Berries: <b id="berries">0</b></span>
+        <span>◆ Ancient Crystals: <b id="crystals">0</b></span>
+        <span>⚒ Weapon: <b id="weapon">None</b></span>
+        <span>Food: <b id="food">0A 0B 0M 0G</b></span>
+      </div>
+    </header>
+    <section class="save-panel" aria-label="Save controls" id="save-controls">
+      <strong class="save-heading">Adventure Save</strong>
+      <button id="save-game" type="button">Save Game</button>
+      <button id="load-game" type="button">Load Game</button>
+      <button id="delete-save" type="button" class="quiet-button">Delete Save</button>
+      <button id="new-game" type="button" class="quiet-button">Start New Game</button>
+      <span id="save-status" role="status" aria-live="polite">Checking save storage…</span>
+    </section>
+    <section class="game-frame" aria-label="Game area">
+      <canvas id="game" width="640" height="480" aria-label="Top-down pixel adventure game"></canvas>
+      <div id="message" class="message">Welcome to Sunpetal Village! Explore and say hello.</div>
+    </section>
+    <section class="help">
+      <div><b>Save</b><span>Click Save Game; progress also autosaves every 10 seconds on this browser.</span></div>
+      <div><b>Load</b><span>Load Game restores your latest saved adventure</span></div>
+      <div><b>Move</b><span>WASD or arrow keys</span></div>
+      <div><b>Interact</b><span>Space near a villager or raft</span></div>
+      <div><b>Raft</b><span>Earn it from Toby's cave quest; Space to board or land</span></div>
+      <div><b>Sword</b><span>Press Space beside the sword in the stone outside the cave</span></div>
+      <div><b>Fight</b><span>Press J or Enter to attack nearby enemies</span></div>
+      <div><b>Chieftain</b><span>Clear the Deep Hall guards, then inspect the hidden eastern doorway</span></div>
+      <div><b>Heavy Axe</b><span>Claim it after defeating the Chieftain; it deals double damage</span></div>
+      <div><b>Collect</b><span>Walk over berries, crystals, and loose cave food</span></div>
+      <div><b>Supply chests</b><span>Press Space beside a chest to open it once and collect healing food</span></div>
+      <div><b>Heal</b><span>Press H to eat your best available healing food</span></div>
+      <div><b>Village shops</b><span>After liberation, press Space at a shop door; keys 1–4 buy items</span></div>
+      <div><b>Cave stairs</b><span>Press Space at UP or DOWN stairs after clearing a level</span></div>
+    </section>
+    <p class="note">Pixel adventure prototype · Original artwork · More adventures coming soon.</p>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
