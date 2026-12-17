@@ -536,7 +536,27 @@
     // Massive eastern cliff and deep cave mouth. The rock wall runs to the map edge,
     // making the entrance feel like a passage into a much larger underground world.
     drawEasternCaveCliff();
-    ctx.fillStyle="#f2dfb4";ctx.font="9px monospace";ctx.textAlign="center";ctx.fillText("PIGLET HOLLOW TRAIL",10*TILE+16,2*TILE+4);
+    // Highly visible Piglet Hollow gateway: the entrance is deliberately obvious
+    // and its interaction zone is broad enough to be easy to reach.
+    const gateX=10*TILE+16, gateY=3*TILE+16;
+    rect(gateX-43,gateY+24,86,9,"#397843");
+    rect(gateX-35,gateY-39,10,68,"#70513b");
+    rect(gateX+25,gateY-39,10,68,"#70513b");
+    rect(gateX-39,gateY-45,78,12,"#b78b50");
+    rect(gateX-28,gateY-33,56,55,"#263d35");
+    rect(gateX-22,gateY-28,44,49,"#142b2b");
+    rect(gateX-16,gateY-22,32,43,"#214a3c");
+    rect(gateX-10,gateY-15,20,36,"#34765a");
+    rect(gateX-4,gateY-8,8,29,"#79bd70");
+    rect(gateX-45,gateY+30,90,4,"#d7c18a");
+    ctx.fillStyle="#fff0b4";ctx.font="bold 10px monospace";ctx.textAlign="center";
+    ctx.fillText("PIGLET HOLLOW",gateX,gateY-55);
+    ctx.fillStyle="#f2dfb4";ctx.font="9px monospace";
+    ctx.fillText("FOREST GATE",gateX,gateY+45);
+    if(Math.hypot(player.x-gateX,player.y-gateY)<130){
+      ctx.fillStyle="#fff6c9";ctx.font="bold 11px monospace";
+      ctx.fillText("PRESS SPACE TO ENTER",gateX,gateY+68);
+    }
     if(questState!=="available"){
       const cx=17*TILE+16,cy=6*TILE+16;
       ctx.fillStyle="#f2dfb4";ctx.font="bold 10px monospace";ctx.textAlign="center";
@@ -717,7 +737,7 @@
       refreshStats();say(`Purchased ${item[0]} for ${item[1]} Golden Berries.`,170);return;
     }
     if(e.code==="Space"){
-      if(!inPigletHollow&&!inCave&&!inBossArena&&!inBuilding&&Math.hypot(player.x-(10*TILE+16),player.y-(2*TILE+16))<70){inPigletHollow=true;pigletCamp=false;pigletCave=false;player.x=pigletStart.x;player.y=pigletStart.y;say("You follow the northern trail into Piglet Hollow. Hostile boar warriors have divided the forest.",230);return;}
+      if(!inPigletHollow&&!inCave&&!inBossArena&&!inBuilding&&Math.hypot(player.x-(10*TILE+16),player.y-(3*TILE+16))<130){inPigletHollow=true;pigletCamp=false;pigletCave=false;player.x=pigletStart.x;player.y=pigletStart.y;say("You pass through the forest gate into Piglet Hollow. Hostile boar warriors have divided the forest.",230);return;}
       if(inPigletHollow){pigletInteract();return;}
       if(inBuilding){inBuilding=false;currentShop=null;player.x=player.x;player.y=player.y;say("You step back outside into Sunpetal Village.",150);return;}
       if(inBossArena){
