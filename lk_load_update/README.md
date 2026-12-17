@@ -1,21 +1,30 @@
-# The Lost Kingdom — Save System Test Build
+# The Lost Kingdom — Piglet Hollow Expansion Build
 
 ## Run the game
 1. Extract the ZIP file.
-2. Open `index.html` in a modern desktop browser (Chrome or Edge recommended).
-3. The **Adventure Save** panel is directly above the game. It contains Save Game, Load Game, Delete Save, and Start New Game.
+2. Open `lk_load_update/index.html` in Chrome or Edge.
+3. Use Save Game and Load Game to preserve your adventure in the same browser profile.
 
-## Test the save system
-1. Move around and collect a few Golden Berries or Ancient Crystals.
-2. Click **Save Game**. The status should say `Saved on this browser · verified`.
-3. Refresh the page or close and reopen `index.html` from the same extracted folder and browser.
-4. Click **Load Game**. Your position, health, inventory, quest progress, cave progress, enemies, chests, and other adventure state should restore.
-5. The game also autosaves every 10 seconds after play begins and when the page is closed.
+## Existing adventure
+Sunpetal Village, Toby’s raft quest, the three-level hobgoblin cave, the Chieftain encounter, the Heavy Axe, village liberation, healing food, and the browser-local save system remain included.
 
-## Important
-This test build stores saves in the browser's local storage, on the same device and browser profile. Browser privacy settings, private/incognito windows, clearing site data, or opening the game under a different file path/browser can prevent the same save from being available. For the cleanest test, keep the extracted game folder in one location and use the same Chrome/Edge profile. The save status reports whether browser storage is available and verifies each manual save after writing it.
+## Piglet Hollow
+- In Sunpetal Village, walk to the northern trail marked **PIGLET HOLLOW TRAIL** and press Space.
+- Meet Elder Puddle in Little Snout Village.
+- Speak with Bram the Scout, then recover three supply bundles and Bram’s walking stick along Bramblepath. Return to Bram to open the route forward.
+- Fight Boar Grunts, Guards, Brutes, and Archers with J or Enter.
+- Enter Boarhide Camp and explore the Ancient Grove cavern.
+- Ten crystal caches in the cavern contain **1,000 Ancient Crystals total** (100 each). Walk over each cache to collect it.
+- Dodge the Boar Chieftain’s tusk charge and strike while he is exposed.
+- Defeating the Chieftain liberates the region and transforms Boarhide Camp into **Bristlebrook Village**, with rebuilt homes and shops.
+- Speak with Gronk in the liberated village to claim his powerful **two-handed war hammer**. Penny’s forge also reopens.
 
-`Delete Save` removes the local save. `Start New Game` asks for confirmation, then clears the save and restarts.
+## Controls
+- Move: WASD or arrow keys
+- Interact / enter / leave: Space
+- Attack: J or Enter
+- Heal: H
+- Save and Load: use the buttons above the game
 
-
-Update: The menu now labels the existing restore function as **Load Game**. It loads the same browser-local save slot and preserves compatibility with saves created by the previous Save/Continue version.
+## Save notes
+Saves are stored in this browser’s local storage. Use the same browser profile and keep the extracted folder in the same location. Browser privacy settings, private windows, or clearing site data may affect save availability. Piglet Hollow quest progress, pickups, defeated boars, crystal caches, and boss health are included in the save data.

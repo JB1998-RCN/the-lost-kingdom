@@ -10,6 +10,11 @@
   let berries = 0, health = 3, messageTimer = 0;
   const food={apple:0,bread:0,meat:0,goldenApple:0};
   let inBuilding=false, currentShop=null, villageLiberated=false, toolsQuest="locked", toolsFound=0;
+  // Piglet Hollow expansion progress (persisted in the browser save).
+  let inPigletHollow=false, pigletCamp=false, pigletCave=false, pigletLiberated=false;
+  let puddleMet=false, bramSuppliesQuest="locked", boarSupplies=0, boarStickFound=false;
+  let campEntered=false, groveUnlocked=false, boarChieftainDefeated=false, gronkHammerClaimed=false;
+  let forestArtifactFound=false, pigletCrystals=0, pigletFoodFound=0;
   let questState="available", inCave=false, inBossArena=false, attackTimer=0, caveLevel=1, raftRecovered=false;
   let bossEncounterStarted=false, bossDefeated=false, bossPhase=1, bossHp=16, bossAttackTimer=0, bossWindup=0, bossVulnerable=0, bossCharge=0;
   let heavyAxeAvailable=false, hasHeavyAxe=false, bossRewardClaimed=false;
@@ -38,7 +43,7 @@
     document.getElementById("health").textContent=health;
     document.getElementById("berries").textContent=berries;
     document.getElementById("crystals").textContent=ancientCrystals;
-    const weapon=document.getElementById("weapon");if(weapon)weapon.textContent=hasHeavyAxe?"Heavy Axe":hasSword?"Ancient Sword":"None";
+    const weapon=document.getElementById("weapon");if(weapon)weapon.textContent=gronkHammerClaimed?"Two-Handed War Hammer":hasHeavyAxe?"Heavy Axe":hasSword?"Ancient Sword":"None";
     const foodEl=document.getElementById("food");if(foodEl)foodEl.textContent=`${food.apple}A ${food.bread}B ${food.meat}M ${food.goldenApple}G`;
   }
   function aliveDeepHallGuards(){return hobgoblins.filter(h=>h.level===3&&h.alive).length;}
@@ -102,6 +107,7 @@
       version:1, savedAt:new Date().toISOString(),
       player:{...player}, raft:{...raft}, berries, health, food:{...food},
       inBuilding,currentShop,villageLiberated,toolsQuest,toolsFound,questState,
+      inPigletHollow,pigletCamp,pigletCave,pigletLiberated,puddleMet,bramSuppliesQuest,boarSupplies,boarStickFound,campEntered,groveUnlocked,boarChieftainDefeated,gronkHammerClaimed,forestArtifactFound,pigletCrystals,pigletFoodFound,
       inCave,inBossArena,attackTimer,caveLevel,raftRecovered,
       bossEncounterStarted,bossDefeated,bossPhase,bossHp,bossAttackTimer,bossWindup,bossVulnerable,bossCharge,
       heavyAxeAvailable,hasHeavyAxe,bossRewardClaimed,chieftain:{...chieftain},bossReturn:{...bossReturn},caveReturn:{...caveReturn},
@@ -109,7 +115,8 @@
       ancientCrystals,crystalSpots:crystalSpots.map(x=>({...x})), berrySpots:berrySpots.map(x=>({...x})),
       caveFood:caveFood.map(x=>({...x})), caveSupplyChests:caveSupplyChests.map(x=>({...x,loot:{...x.loot}})),
       blacksmithTools:blacksmithTools.map(x=>({...x})), hasSword,
-      villagers:villagers.map(x=>({talkIndex:x.talkIndex||0})), traveler:{x:traveler.x,y:traveler.y,talkIndex:traveler.talkIndex||0}
+      villagers:villagers.map(x=>({talkIndex:x.talkIndex||0})), traveler:{x:traveler.x,y:traveler.y,talkIndex:traveler.talkIndex||0},
+      pigletPickups:pigletPickups.map(x=>({...x})), boars:boars.map(x=>({...x})), groveCaches:groveCaches.map(x=>({...x})), boarBoss:{...boarBoss}
     };
   }
   function saveGame(quiet=false){
@@ -135,13 +142,13 @@
     try{
       autosaveEnabled=true;
       Object.assign(player,d.player||{});Object.assign(raft,d.raft||{});
-      const fields={berries:"berries",health:"health",inBuilding:"inBuilding",currentShop:"currentShop",villageLiberated:"villageLiberated",toolsQuest:"toolsQuest",toolsFound:"toolsFound",questState:"questState",inCave:"inCave",inBossArena:"inBossArena",attackTimer:"attackTimer",caveLevel:"caveLevel",raftRecovered:"raftRecovered",bossEncounterStarted:"bossEncounterStarted",bossDefeated:"bossDefeated",bossPhase:"bossPhase",bossHp:"bossHp",bossAttackTimer:"bossAttackTimer",bossWindup:"bossWindup",bossVulnerable:"bossVulnerable",bossCharge:"bossCharge",heavyAxeAvailable:"heavyAxeAvailable",hasHeavyAxe:"hasHeavyAxe",bossRewardClaimed:"bossRewardClaimed",ancientCrystals:"ancientCrystals",hasSword:"hasSword"};
+      const fields={inPigletHollow:"inPigletHollow",pigletCamp:"pigletCamp",pigletCave:"pigletCave",pigletLiberated:"pigletLiberated",puddleMet:"puddleMet",bramSuppliesQuest:"bramSuppliesQuest",boarSupplies:"boarSupplies",boarStickFound:"boarStickFound",campEntered:"campEntered",groveUnlocked:"groveUnlocked",boarChieftainDefeated:"boarChieftainDefeated",gronkHammerClaimed:"gronkHammerClaimed",forestArtifactFound:"forestArtifactFound",pigletCrystals:"pigletCrystals",pigletFoodFound:"pigletFoodFound",berries:"berries",health:"health",inBuilding:"inBuilding",currentShop:"currentShop",villageLiberated:"villageLiberated",toolsQuest:"toolsQuest",toolsFound:"toolsFound",questState:"questState",inCave:"inCave",inBossArena:"inBossArena",attackTimer:"attackTimer",caveLevel:"caveLevel",raftRecovered:"raftRecovered",bossEncounterStarted:"bossEncounterStarted",bossDefeated:"bossDefeated",bossPhase:"bossPhase",bossHp:"bossHp",bossAttackTimer:"bossAttackTimer",bossWindup:"bossWindup",bossVulnerable:"bossVulnerable",bossCharge:"bossCharge",heavyAxeAvailable:"heavyAxeAvailable",hasHeavyAxe:"hasHeavyAxe",bossRewardClaimed:"bossRewardClaimed",ancientCrystals:"ancientCrystals",hasSword:"hasSword"};
       for(const [key,target] of Object.entries(fields))if(d[key]!==undefined){
-        if(target==="hasSword")hasSword=d[key];else if(target==="berries")berries=d[key];else if(target==="health")health=d[key];else if(target==="inBuilding")inBuilding=d[key];else if(target==="currentShop")currentShop=d[key];else if(target==="villageLiberated")villageLiberated=d[key];else if(target==="toolsQuest")toolsQuest=d[key];else if(target==="toolsFound")toolsFound=d[key];else if(target==="questState")questState=d[key];else if(target==="inCave")inCave=d[key];else if(target==="inBossArena")inBossArena=d[key];else if(target==="attackTimer")attackTimer=d[key];else if(target==="caveLevel")caveLevel=d[key];else if(target==="raftRecovered")raftRecovered=d[key];else if(target==="bossEncounterStarted")bossEncounterStarted=d[key];else if(target==="bossDefeated")bossDefeated=d[key];else if(target==="bossPhase")bossPhase=d[key];else if(target==="bossHp")bossHp=d[key];else if(target==="bossAttackTimer")bossAttackTimer=d[key];else if(target==="bossWindup")bossWindup=d[key];else if(target==="bossVulnerable")bossVulnerable=d[key];else if(target==="bossCharge")bossCharge=d[key];else if(target==="heavyAxeAvailable")heavyAxeAvailable=d[key];else if(target==="hasHeavyAxe")hasHeavyAxe=d[key];else if(target==="bossRewardClaimed")bossRewardClaimed=d[key];else if(target==="ancientCrystals")ancientCrystals=d[key];
+        if(target==="hasSword")hasSword=d[key];else if(target==="inPigletHollow")inPigletHollow=d[key];else if(target==="pigletCamp")pigletCamp=d[key];else if(target==="pigletCave")pigletCave=d[key];else if(target==="pigletLiberated")pigletLiberated=d[key];else if(target==="puddleMet")puddleMet=d[key];else if(target==="bramSuppliesQuest")bramSuppliesQuest=d[key];else if(target==="boarSupplies")boarSupplies=d[key];else if(target==="boarStickFound")boarStickFound=d[key];else if(target==="campEntered")campEntered=d[key];else if(target==="groveUnlocked")groveUnlocked=d[key];else if(target==="boarChieftainDefeated")boarChieftainDefeated=d[key];else if(target==="gronkHammerClaimed")gronkHammerClaimed=d[key];else if(target==="forestArtifactFound")forestArtifactFound=d[key];else if(target==="pigletCrystals")pigletCrystals=d[key];else if(target==="pigletFoodFound")pigletFoodFound=d[key];else if(target==="berries")berries=d[key];else if(target==="health")health=d[key];else if(target==="inBuilding")inBuilding=d[key];else if(target==="currentShop")currentShop=d[key];else if(target==="villageLiberated")villageLiberated=d[key];else if(target==="toolsQuest")toolsQuest=d[key];else if(target==="toolsFound")toolsFound=d[key];else if(target==="questState")questState=d[key];else if(target==="inCave")inCave=d[key];else if(target==="inBossArena")inBossArena=d[key];else if(target==="attackTimer")attackTimer=d[key];else if(target==="caveLevel")caveLevel=d[key];else if(target==="raftRecovered")raftRecovered=d[key];else if(target==="bossEncounterStarted")bossEncounterStarted=d[key];else if(target==="bossDefeated")bossDefeated=d[key];else if(target==="bossPhase")bossPhase=d[key];else if(target==="bossHp")bossHp=d[key];else if(target==="bossAttackTimer")bossAttackTimer=d[key];else if(target==="bossWindup")bossWindup=d[key];else if(target==="bossVulnerable")bossVulnerable=d[key];else if(target==="bossCharge")bossCharge=d[key];else if(target==="heavyAxeAvailable")heavyAxeAvailable=d[key];else if(target==="hasHeavyAxe")hasHeavyAxe=d[key];else if(target==="bossRewardClaimed")bossRewardClaimed=d[key];else if(target==="ancientCrystals")ancientCrystals=d[key];
       }
-      Object.assign(food,d.food||{});Object.assign(chieftain,d.chieftain||{});Object.assign(bossReturn,d.bossReturn||{});Object.assign(caveReturn,d.caveReturn||{});
+      Object.assign(food,d.food||{});Object.assign(boarBoss,d.boarBoss||{});Object.assign(chieftain,d.chieftain||{});Object.assign(bossReturn,d.bossReturn||{});Object.assign(caveReturn,d.caveReturn||{});
       const replace=(target,source)=>{if(Array.isArray(source))target.splice(0,target.length,...source.map(x=>({...x,loot:x.loot?{...x.loot}:undefined})));};
-      replace(hobgoblins,d.hobgoblins);replace(bossSummons,d.bossSummons);replace(crystalSpots,d.crystalSpots);replace(berrySpots,d.berrySpots);replace(caveFood,d.caveFood);replace(caveSupplyChests,d.caveSupplyChests);replace(blacksmithTools,d.blacksmithTools);
+      replace(hobgoblins,d.hobgoblins);replace(bossSummons,d.bossSummons);replace(pigletPickups,d.pigletPickups);replace(boars,d.boars);replace(groveCaches,d.groveCaches);replace(crystalSpots,d.crystalSpots);replace(berrySpots,d.berrySpots);replace(caveFood,d.caveFood);replace(caveSupplyChests,d.caveSupplyChests);replace(blacksmithTools,d.blacksmithTools);
       (d.villagers||[]).forEach((v,i)=>{if(villagers[i])villagers[i].talkIndex=v.talkIndex||0;});
       if(d.traveler){traveler.x=d.traveler.x;traveler.y=d.traveler.y;traveler.talkIndex=d.traveler.talkIndex||0;}
       refreshStats();if(saveStatus)saveStatus.textContent="Save loaded";
@@ -278,7 +285,8 @@
     if(keys.has("ArrowDown")||keys.has("s")) {dy++;player.facing="down";}
     if(dx&&dy){dx*=.707;dy*=.707;}
     const speed=player.onRaft?1.65:player.speed,nx=player.x+dx*speed,ny=player.y+dy*speed;
-    if(inBossArena){
+    if(inPigletHollow){const wall=(x,y)=>x<TILE+8||y<TILE+8||x>(COLS-1)*TILE-8||y>(ROWS-1)*TILE-8;if(!wall(nx,player.y))player.x=nx;if(!wall(player.x,ny))player.y=ny;pigletUpdate();if(attackTimer>0)attackTimer--;}
+    else if(inBossArena){
       const wall=(x,y)=>x<TILE+8||y<TILE+8||x>(COLS-1)*TILE-8||y>(ROWS-1)*TILE-8;
       if(!wall(nx,player.y))player.x=nx;if(!wall(player.x,ny))player.y=ny;
       updateBossFight();
@@ -314,7 +322,8 @@
     if(messageTimer>0)messageTimer--;
     else {
       const nearby=[...villagers,{name:"Traveler",x:traveler.x,y:traveler.y}].some(n=>Math.hypot(player.x-n.x,player.y-n.y)<58);
-      if(inBossArena){
+      if(inPigletHollow){messageEl.textContent=pigletCave?"Ancient Grove cavern · "+pigletCrystals+" / 1,000 Ancient Crystals · J/Enter to attack":"Piglet Hollow · "+(bramSuppliesQuest==="accepted"?boarSupplies+"/3 supplies · walking stick "+(boarStickFound?"found":"missing"):"Meet Elder Puddle and explore the forest");}
+      else if(inBossArena){
         if(!bossDefeated)messageEl.textContent=bossPhase===1?"Hobgoblin Chieftain — exploit the opening after his missed attacks!":"The Chieftain has retreated! Defeat the four summoned hobgoblins!";
         else if(heavyAxeAvailable)messageEl.textContent="The Chieftain has fallen! Press SPACE beside the Heavy Axe to claim it.";
         else messageEl.textContent="The arena exit is open. Press SPACE at the southern doorway to return.";
@@ -504,6 +513,7 @@
     rect(x+8,y-32,3,3,"#fff3a6");
   }
   function draw() {
+    if(inPigletHollow){drawPiglet();return;}
     if(inBossArena){drawBossArena();return;}
     if(inCave){drawCave();return;}
     if(inBuilding){drawBuildingInterior();return;}
@@ -526,6 +536,7 @@
     // Massive eastern cliff and deep cave mouth. The rock wall runs to the map edge,
     // making the entrance feel like a passage into a much larger underground world.
     drawEasternCaveCliff();
+    ctx.fillStyle="#f2dfb4";ctx.font="9px monospace";ctx.textAlign="center";ctx.fillText("PIGLET HOLLOW TRAIL",10*TILE+16,2*TILE+4);
     if(questState!=="available"){
       const cx=17*TILE+16,cy=6*TILE+16;
       ctx.fillStyle="#f2dfb4";ctx.font="bold 10px monospace";ctx.textAlign="center";
@@ -551,6 +562,44 @@
     if(villageLiberated&&toolsQuest==="available"){const bram=villagers.find(n=>n.name==="Bram the Blacksmith");drawQuestMarker(bram.x,bram.y,"!");}
     if(villageLiberated&&toolsQuest==="accepted"){const bram=villagers.find(n=>n.name==="Bram the Blacksmith");drawQuestMarker(bram.x,bram.y,"?");}
   }
+
+  // PIGLET HOLLOW: Forest Entrance, Bramblepath, Little Snout Village,
+  // Boarhide Camp and the Ancient Grove.
+  const pigletStart={x:2*TILE+16,y:7*TILE+16};
+  const pigletNpcs=[{name:"Elder Puddle",x:4*TILE+16,y:8*TILE+16,color:"#729b75"},{name:"Bram the Scout",x:8*TILE+16,y:7*TILE+16,color:"#a9784b"},{name:"Penny the Smith",x:5*TILE+16,y:12*TILE+16,color:"#d28b55"},{name:"Gronk",x:14*TILE+16,y:12*TILE+16,color:"#748c9b"}];
+  const pigletPickups=[{x:5*TILE+16,y:5*TILE+16,kind:"supply",taken:false},{x:8*TILE+16,y:10*TILE+16,kind:"supply",taken:false},{x:13*TILE+16,y:5*TILE+16,kind:"supply",taken:false},{x:6*TILE+16,y:12*TILE+16,kind:"stick",taken:false}];
+  const boars=[{x:7*TILE+16,y:4*TILE+16,hp:2,max:2,cool:0,kind:"grunt",alive:true},{x:11*TILE+16,y:8*TILE+16,hp:3,max:3,cool:0,kind:"guard",alive:true},{x:15*TILE+16,y:10*TILE+16,hp:4,max:4,cool:0,kind:"brute",alive:true},{x:16*TILE+16,y:5*TILE+16,hp:3,max:3,cool:0,kind:"archer",alive:true}];
+  const groveCaches=Array.from({length:10},(_,i)=>({x:[3,6,9,12,15,4,7,10,13,16][i],y:i<5?3:10,taken:false}));
+  const boarBoss={x:10*TILE+16,y:4*TILE+16,hp:20,max:20,cool:0,windup:0};
+  function drawBoar(e){const x=e.x,y=e.y;const c=e.kind==="brute"?"#854936":e.kind==="guard"?"#9b5a3c":"#b8754d";rect(x-11,y-7,22,15,c);rect(x-8,y-13,16,8,c);rect(x-11,y-15,5,7,"#6f392f");rect(x+6,y-15,5,7,"#6f392f");rect(x-7,y-5,3,3,"#fff0bd");rect(x+4,y-5,3,3,"#fff0bd");rect(x-4,y+1,8,4,"#dca27a");rect(x-8,y+7,5,5,"#4a3029");rect(x+3,y+7,5,5,"#4a3029");rect(x-11,y-23,22,3,"#30242a");rect(x-10,y-22,20*(e.hp/e.max),1,"#d74b45");}
+  function drawPiglet(){
+    const cave=pigletCave, camp=pigletCamp, base=cave?"#3e4b4a":camp?"#806c50":"#4b8049";
+    for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){rect(x*TILE,y*TILE,TILE,TILE,(x+y)%2?base:(cave?"#485653":camp?"#927b5b":"#54884d"));}
+    for(let x=0;x<COLS;x++){rect(x*TILE,0,TILE,TILE,"#283b32");rect(x*TILE,14*TILE,TILE,TILE,"#283b32");}for(let y=0;y<ROWS;y++){rect(0,y*TILE,TILE,TILE,"#283b32");rect(19*TILE,y*TILE,TILE,TILE,"#283b32");}
+    ctx.textAlign="center";ctx.fillStyle="#fff0c9";ctx.font="bold 13px monospace";
+    if(cave){ctx.fillText("THE ANCIENT GROVE — CRYSTAL CAVERN",320,25);for(const c of groveCaches)if(!c.taken){let x=c.x*TILE+16,y=c.y*TILE+16;rect(x-7,y+5,14,4,"#202b31");rect(x-5,y-8,10,14,"#45cde0");rect(x-2,y-15,5,9,"#c5ffff");}if(!boarChieftainDefeated){drawBoar({...boarBoss,kind:"brute",max:boarBoss.max});rect(180,445,280,9,"#201d2b");rect(182,447,276*(boarBoss.hp/boarBoss.max),5,"#d44d42");}ctx.font="10px monospace";ctx.fillText("Crystal caches: "+pigletCrystals+" / 1,000",320,44);}
+    else if(camp){ctx.fillText(pigletLiberated?"BRISTLEBROOK VILLAGE":"BOARHIDE CAMP",320,24);if(pigletLiberated){for(const [x,y,col,roof] of [[3,3,"#d4b17a","#a65c46"],[8,3,"#c8a0d4","#76518e"],[13,3,"#e2c17b","#477caa"],[3,10,"#d98d55","#a94338"],[13,10,"#b9c88b","#537a4b"]])drawHouse({x,y,wall:col,roof,door:"#68412f"});for(let i=0;i<9;i++){let x=65+i*65;rect(x,8*TILE,2,20,"#75492e");rect(x+2,8*TILE,15,7,["#d94f55","#f1c64e","#4f9cc0","#7cb95a"][i%4]);}}else{for(let i=0;i<4;i++){let x=(3+i*4)*TILE;rect(x,4*TILE,78,58,"#554638");rect(x+5,4*TILE+5,68,48,"#786044");rect(x+12,4*TILE-4,55,12,"#3e3430");}ctx.font="10px monospace";ctx.fillText("OCCUPIED BY BOAR WARRIORS",320,330);}drawPerson(pigletNpcs[2].x,pigletNpcs[2].y,pigletNpcs[2].color,"#5c4636",false);drawPerson(pigletNpcs[3].x,pigletNpcs[3].y,pigletNpcs[3].color,"#5c4636",false);}
+    else{rect(2*TILE,6*TILE,16*TILE,2*TILE,"#987447");rect(2*TILE,6*TILE+5,16*TILE,5,"#b78b50");for(const [x,y] of [[2,2],[4,4],[6,2],[11,3],[15,3],[3,12],[9,12],[17,11],[17,4]])drawTree(x,y);ctx.fillText("LITTLE SNOUT VILLAGE",5*TILE,55);ctx.fillText("BRAMBLEPATH",10*TILE,4*TILE);ctx.fillText("BOARHIDE CAMP",16*TILE,8*TILE);ctx.fillText("ANCIENT GROVE",10*TILE,2*TILE+5);drawHouse({x:3,y:3,wall:"#d4b17a",roof:"#a65c46",door:"#68412f"});drawHouse({x:8,y:3,wall:"#c8a0d4",roof:"#76518e",door:"#68412f"});pigletNpcs.slice(0,2).forEach(n=>drawPerson(n.x,n.y,n.color,"#5c4636",false));boars.forEach(e=>{if(e.alive)drawBoar(e);});if(bramSuppliesQuest==="accepted")for(const it of pigletPickups)if(!it.taken)drawFood(it.kind==="stick"?"bread":"apple",it.x,it.y);}
+    drawPerson(player.x,player.y,"#277c57","#367d42",true);
+  }
+  function pigletUpdate(){
+    if(pigletCave){if(!boarChieftainDefeated){const dx=player.x-boarBoss.x,dy=player.y-boarBoss.y,d=Math.max(1,Math.hypot(dx,dy));if(boarBoss.cool>0)boarBoss.cool--;if(boarBoss.windup>0){boarBoss.windup--;if(!boarBoss.windup){if(d<65){health=Math.max(0,health-1);refreshStats();say("The Boar Chieftain's tusk charge catches you!",130);if(!health){health=3;player.x=10*TILE+16;player.y=12*TILE+16;}}else say("The Chieftain crashes into the cavern wall — strike now!",150);boarBoss.cool=85;}}else if(!boarBoss.cool)boarBoss.windup=24;else if(d>45){boarBoss.x+=dx/d*.45;boarBoss.y+=dy/d*.45;}}for(const c of groveCaches)if(!c.taken&&Math.hypot(player.x-(c.x*TILE+16),player.y-(c.y*TILE+16))<20){c.taken=true;ancientCrystals+=100;pigletCrystals+=100;refreshStats();say("Ancient Crystal cache collected! +100 ("+pigletCrystals+" / 1,000)",160);}return;}
+    if(pigletCamp)return;
+    for(const e of boars){if(!e.alive)continue;const d=Math.hypot(player.x-e.x,player.y-e.y);if(d>28){e.x+=(player.x-e.x)/d*.42;e.y+=(player.y-e.y)/d*.42;}else if(!e.cool){health=Math.max(0,health-1);e.cool=90;refreshStats();say("A boar warrior rams you! Keep moving!",120);if(!health){health=3;player.x=pigletStart.x;player.y=pigletStart.y;}}if(e.cool)e.cool--;}
+    if(bramSuppliesQuest==="accepted")for(const it of pigletPickups)if(!it.taken&&Math.hypot(player.x-it.x,player.y-it.y)<22){it.taken=true;if(it.kind==="stick"){boarStickFound=true;say("Bram's walking stick recovered!",150);}else{boarSupplies++;say("Stolen supplies recovered ("+boarSupplies+" / 3).",150);}}if(boarSupplies===3&&boarStickFound&&bramSuppliesQuest==="accepted")bramSuppliesQuest="return";
+  }
+  function pigletInteract(){
+    if(pigletCave){if(player.y>12*TILE){pigletCave=false;player.x=10*TILE+16;player.y=3*TILE+16;say("You leave the Ancient Grove cavern.",160);}else say("Explore the cavern, gather all ten crystal caches and watch the Chieftain's tusk charge.",180);return;}
+    if(pigletCamp){if(Math.hypot(player.x-pigletNpcs[3].x,player.y-pigletNpcs[3].y)<65){if(pigletLiberated&&!gronkHammerClaimed){gronkHammerClaimed=true;refreshStats();say("Gronk: Take my powerful two-handed war hammer. You've earned it!",240);}else say("Gronk: A two-handed war hammer is the strongest weapon I can forge.",180);return;}if(Math.hypot(player.x-pigletNpcs[2].x,player.y-pigletNpcs[2].y)<65){say(pigletLiberated?"Penny: My forge is open! I can help with future weapon upgrades.":"Penny: Free us from the Chieftain and I'll reopen my forge.",180);return;}if(player.y<3*TILE){pigletCamp=false;player.x=16*TILE+16;player.y=9*TILE+16;return;}say(pigletLiberated?"Bristlebrook Village is rebuilding with homes and shops.":"Find the Ancient Grove and defeat the Boar Chieftain.",180);return;}
+    if(Math.hypot(player.x-pigletNpcs[0].x,player.y-pigletNpcs[0].y)<65){puddleMet=true;say("Elder Puddle: Welcome to Little Snout Village. Hostile boar warriors have divided Piglet Hollow. Help reunite the forest and free our neighbors!",260);return;}
+    if(Math.hypot(player.x-pigletNpcs[1].x,player.y-pigletNpcs[1].y)<65){if(!puddleMet){say("Bram: Please speak with Elder Puddle first.");return;}if(bramSuppliesQuest==="locked"){bramSuppliesQuest="accepted";say("Bram: The boar warriors stole our food supplies and my walking stick. Recover the three supply bundles and my stick from Bramblepath!",260);}else if(bramSuppliesQuest==="accepted")say("Bram: Three supply bundles and my walking stick are missing. Keep searching Bramblepath.",180);else if(bramSuppliesQuest==="return"){bramSuppliesQuest="complete";groveUnlocked=true;berries+=15;food.bread+=2;refreshStats();say("Bram: You brought everything back! The route to Boarhide Camp is open. Take 15 Golden Berries and two Bread.",240);}else say("Bram: Thank you for helping Little Snout Village.",160);return;}
+    if(Math.hypot(player.x-(16*TILE+16),player.y-(9*TILE+16))<75){if(bramSuppliesQuest!=="complete"){say("The Boarhide Camp gate is barred. Complete Bram's supplies and walking-stick errand first.",200);return;}pigletCamp=true;campEntered=true;player.x=10*TILE+16;player.y=12*TILE+16;say("You infiltrate Boarhide Camp. The Ancient Grove lies beyond the camp.",220);return;}
+    if(Math.hypot(player.x-(10*TILE+16),player.y-(2*TILE+16))<75){if(!groveUnlocked){say("The Ancient Grove is sealed. Help Bram recover the stolen supplies and walking stick.",190);return;}pigletCave=true;player.x=10*TILE+16;player.y=12*TILE+16;say("You enter the Ancient Grove cavern. Ten crystal caches contain 1,000 Ancient Crystals in total!",240);return;}
+    if(Math.hypot(player.x-pigletStart.x,player.y-pigletStart.y)<75){inPigletHollow=false;player.x=10*TILE+48;player.y=2*TILE+16;say("You return to the Sunpetal region.",170);return;}
+    say("Explore Little Snout Village, Bramblepath, Boarhide Camp and the Ancient Grove.",180);
+  }
+  function pigletAttack(){if(attackTimer>0)return;attackTimer=18;if(pigletCave){if(boarChieftainDefeated)return;if(Math.hypot(player.x-boarBoss.x,player.y-boarBoss.y)<70){if(boarBoss.windup>0){boarBoss.hp=Math.max(0,boarBoss.hp-(gronkHammerClaimed?4:hasHeavyAxe?3:1));boarBoss.windup=0;say("You strike the Boar Chieftain while he is exposed!",120);}else say("Dodge the tusk charge, then strike while he is exposed!",150);if(!boarBoss.hp){boarChieftainDefeated=true;pigletLiberated=true;forestArtifactFound=true;ancientCrystals+=25;berries+=50;food.goldenApple++;refreshStats();say("The Boar Chieftain is defeated! Boarhide Camp becomes Bristlebrook Village. You receive 25 Ancient Crystals, 50 Golden Berries and a Golden Apple!",300);}}else say("Move closer to the Boar Chieftain.",100);return;}const e=boars.filter(b=>b.alive&&Math.hypot(player.x-b.x,player.y-b.y)<60).sort((a,b)=>Math.hypot(player.x-a.x,player.y-a.y)-Math.hypot(player.x-b.x,player.y-b.y))[0];if(e){e.hp-=gronkHammerClaimed?4:hasHeavyAxe?2:1;if(e.hp<=0){e.alive=false;say("Boar "+e.kind+" defeated!",130);}else say("You hit the boar warrior!",100);}else say("Move closer to a boar warrior to strike.",100);}
+
   function foodLabel(type){return ({apple:"Apple",bread:"Bread",meat:"Cooked Meat",goldenApple:"Golden Apple"})[type]||type;}
   function drawSupplyChest(x,y,opened){
     // Chunky wooden chest with bright brass bands, readable against every cave palette.
@@ -632,8 +681,9 @@
     const k=e.key.length===1?e.key.toLowerCase():e.key;
     if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
     keys.add(k);
-    if((k==="j"||e.code==="Enter")&&(inCave||inBossArena)&&attackTimer<=0&&(hasSword||hasHeavyAxe)){
+    if((k==="j"||e.code==="Enter")&&(inPigletHollow||inCave||inBossArena)&&attackTimer<=0&&(hasSword||hasHeavyAxe||gronkHammerClaimed)){
       attackTimer=18;
+      if(inPigletHollow){pigletAttack();return;}
       if(inBossArena){
         const minion=bossSummons.filter(h=>h.alive&&Math.hypot(player.x-h.x,player.y-h.y)<(hasHeavyAxe?68:52)).sort((a,b)=>Math.hypot(player.x-a.x,player.y-a.y)-Math.hypot(player.x-b.x,player.y-b.y))[0];
         if(minion){minion.hp-=hasHeavyAxe?2:1;if(minion.hp<=0){minion.alive=false;say("Summoned hobgoblin defeated!",120);}else say("You hit the summoned hobgoblin!",100);}
@@ -667,6 +717,8 @@
       refreshStats();say(`Purchased ${item[0]} for ${item[1]} Golden Berries.`,170);return;
     }
     if(e.code==="Space"){
+      if(!inPigletHollow&&!inCave&&!inBossArena&&!inBuilding&&Math.hypot(player.x-(10*TILE+16),player.y-(2*TILE+16))<70){inPigletHollow=true;pigletCamp=false;pigletCave=false;player.x=pigletStart.x;player.y=pigletStart.y;say("You follow the northern trail into Piglet Hollow. Hostile boar warriors have divided the forest.",230);return;}
+      if(inPigletHollow){pigletInteract();return;}
       if(inBuilding){inBuilding=false;currentShop=null;player.x=player.x;player.y=player.y;say("You step back outside into Sunpetal Village.",150);return;}
       if(inBossArena){
         if(bossDefeated&&heavyAxeAvailable&&Math.hypot(player.x-(10*TILE+16),player.y-(7*TILE+16))<62){heavyAxeAvailable=false;hasHeavyAxe=true;refreshStats();say("You claim the Chieftain's Heavy Axe! Your attacks now deal double damage and reach farther.",280);return;}
